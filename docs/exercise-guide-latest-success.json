@@ -1,0 +1,488 @@
+{
+  "audit_date": "2026-11-29",
+  "timezone": "America/Denver",
+  "source": "Manual run of the Monday check against the live exercise library",
+  "status": "success",
+  "expected": 78,
+  "checked": 78,
+  "exercises": 39,
+  "issues": [],
+  "inconclusive": [],
+  "pass_definition": "Free public instructions or demonstration teach the app exercise as a main variation.",
+  "guides": [
+    {
+      "exercise": "Alternating dumbbell curl",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Biceps/DBCurl",
+      "result": "pass"
+    },
+    {
+      "exercise": "Alternating dumbbell curl",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/alternating-standing-dumbbell-curl.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Bent-over dumbbell row",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/bent-over-dumbbell-row.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Bent-over dumbbell row",
+      "publisher": "Verywell Fit",
+      "url": "https://www.verywellfit.com/how-to-properly-perform-the-dumbbell-bent-over-row-3498295",
+      "result": "pass"
+    },
+    {
+      "exercise": "Bird dog",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/ErectorSpinae/BWBirdDog",
+      "result": "pass"
+    },
+    {
+      "exercise": "Bird dog",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/14/bird-dog/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Bodyweight squat",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Quadriceps/BWSquat",
+      "result": "pass"
+    },
+    {
+      "exercise": "Bodyweight squat",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Close-grip push-up",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Triceps/BWCloseGripPushup",
+      "result": "pass"
+    },
+    {
+      "exercise": "Close-grip push-up",
+      "publisher": "Muscle & Fitness",
+      "url": "https://www.muscleandfitness.com/exercise/workouts/chest-exercises/close-hands-pushup/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Concentration curl",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Brachialis/DBConcentrationCurl",
+      "result": "pass"
+    },
+    {
+      "exercise": "Concentration curl",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/concentration-cur.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Crunch",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/52/crunch/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Crunch",
+      "publisher": "Mayo Clinic",
+      "url": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/abdominal-crunch/vid-20084664",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dead bug",
+      "publisher": "NASM",
+      "url": "https://www.nasm.org/resource-center/exercise-library/dead-bug",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dead bug",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/147/supine-dead-bug/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell Romanian deadlift",
+      "publisher": "NASM",
+      "url": "https://www.nasm.org/resource-center/exercise-library/dumbbell-romanian-deadlift",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell Romanian deadlift",
+      "publisher": "StrengthLog",
+      "url": "https://www.strengthlog.com/dumbbell-romanian-deadlift/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell bench press",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/PectoralSternal/DBBenchPress",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell bench press",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-bench-press.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell chest fly",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/PectoralSternal/DBFly",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell chest fly",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-flys.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell farmer's carry",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/359/farmer-s-carry/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell farmer's carry",
+      "publisher": "Healthline",
+      "url": "https://www.healthline.com/nutrition/farmers-walk-benefits",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell floor press",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-floor-press.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell floor press",
+      "publisher": "Muscle & Fitness",
+      "url": "https://www.muscleandfitness.com/exercise/workouts/chest-exercises/dumbbell-floor-press/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell front raise",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/DeltoidAnterior/DBFrontRaise",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell front raise",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-front-raise.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell lateral raise",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/DeltoidLateral/DBLateralRaise",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell lateral raise",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-lateral-raise.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell pullover",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/PectoralSternal/DBPullover",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell pullover",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-pullover.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell reverse fly",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/DeltoidPosterior/DBRearLateralRaise",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell reverse fly",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/bent-over-dumbbell-reverse-fly.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell reverse lunge",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Quadriceps/DBRearLunge",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell reverse lunge",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-rear-lunge.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell shrug",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/TrapeziusUpper/DBShrug",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell shrug",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-shrugs.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell split squat",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/GluteusMaximus/DBSplitSquat",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell split squat",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-split-squat",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell squat",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Quadriceps/DBSquat",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell squat",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-squat.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell squeeze press",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/close-grip-dumbbell-press.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell squeeze press",
+      "publisher": "Muscle & Fitness",
+      "url": "https://www.muscleandfitness.com/workouts/chest-exercises/the-dumbbell-squeeze-press-how-to-tips/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell suitcase hold",
+      "publisher": "Totality",
+      "url": "https://totality360.com.au/exercises/suitcase-hold.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell suitcase hold",
+      "publisher": "Mirafit",
+      "url": "https://mirafit.co.uk/dumbbell-core-exercises/#:~:text=Suitcase%20Hold",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell triceps kickback",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/55/triceps-kickback/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Dumbbell triceps kickback",
+      "publisher": "WebMD",
+      "url": "https://www.webmd.com/fitness-exercise/how-to-do-triceps-kickbacks",
+      "result": "pass"
+    },
+    {
+      "exercise": "Glute bridge",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/49/glute-bridge/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Glute bridge",
+      "publisher": "NASM",
+      "url": "https://www.nasm.org/resource-center/exercise-library/floor-bridge",
+      "result": "pass"
+    },
+    {
+      "exercise": "Goblet squat",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/dumbbell-goblet-squat",
+      "result": "pass"
+    },
+    {
+      "exercise": "Goblet squat",
+      "publisher": "NASM",
+      "url": "https://www.nasm.org/resource-center/exercise-library/goblet-squat",
+      "result": "pass"
+    },
+    {
+      "exercise": "Hammer curl",
+      "publisher": "StrengthLog",
+      "url": "https://www.strengthlog.com/hammer-curl/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Hammer curl",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/standing-hammer-curl.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Incline dumbbell press",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/PectoralClavicular/DBInclineBenchPress",
+      "result": "pass"
+    },
+    {
+      "exercise": "Incline dumbbell press",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/incline-dumbbell-bench-press.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Lying dumbbell triceps extension",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Triceps/DBLyingTriExt",
+      "result": "pass"
+    },
+    {
+      "exercise": "Lying dumbbell triceps extension",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/lying-dumbbell-extension.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "One-arm dumbbell row",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/BackGeneral/DBBentOverRow",
+      "result": "pass"
+    },
+    {
+      "exercise": "One-arm dumbbell row",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/126/single-arm-row/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Overhead dumbbell triceps extension",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Triceps/DBTriExt",
+      "result": "pass"
+    },
+    {
+      "exercise": "Overhead dumbbell triceps extension",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/two-arm-standing-dumbbell-extension.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Plank",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/RectusAbdominis/BWFrontPlank",
+      "result": "pass"
+    },
+    {
+      "exercise": "Plank",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/32/front-plank/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Push-ups",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/PectoralSternal/BWPushup",
+      "result": "pass"
+    },
+    {
+      "exercise": "Push-ups",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Seated dumbbell curl",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/seated-dumbbell-curl.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Seated dumbbell curl",
+      "publisher": "Muscle & Fitness",
+      "url": "https://www.muscleandfitness.com/exercise/workouts/arm-exercises/seated-dumbbell-biceps-curl/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Seated dumbbell shoulder press",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/DeltoidAnterior/DBShoulderPress",
+      "result": "pass"
+    },
+    {
+      "exercise": "Seated dumbbell shoulder press",
+      "publisher": "Muscle & Fitness",
+      "url": "https://www.muscleandfitness.com/workouts/workout-tips/back-2-basics-seated-dumbbell-press/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Side plank",
+      "publisher": "ExRx.net",
+      "url": "https://exrx.net/WeightExercises/Obliques/BWSidePlank",
+      "result": "pass"
+    },
+    {
+      "exercise": "Side plank",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/101/side-plank-with-straight-leg/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Standing calf raise",
+      "publisher": "ACE",
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/73/standing-calf-raises-wall/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Standing calf raise",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/live-well/exercise/strength-exercises/#:~:text=Calf%20raises",
+      "result": "pass"
+    },
+    {
+      "exercise": "Standing dumbbell curl",
+      "publisher": "Muscle & Fitness",
+      "url": "https://www.muscleandfitness.com/exercise/workouts/standing-dumbbell-curl/",
+      "result": "pass"
+    },
+    {
+      "exercise": "Standing dumbbell curl",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/standing-dumbbell-curl.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Standing dumbbell shoulder press",
+      "publisher": "Muscle & Strength",
+      "url": "https://www.muscleandstrength.com/exercises/standing-dumbbell-press.html",
+      "result": "pass"
+    },
+    {
+      "exercise": "Standing dumbbell shoulder press",
+      "publisher": "Muscle & Fitness",
+      "url": "https://www.muscleandfitness.com/exercise/workouts/shoulder-exercises/overhead-dumbbell-press/",
+      "result": "pass"
+    }
+  ],
+  "comparison": {
+    "previous_audit_date": "2026-11-29",
+    "checked": 78,
+    "changes": 0
+  },
+  "verified_at_utc": "2026-11-30T05:04:29+00:00"
+}

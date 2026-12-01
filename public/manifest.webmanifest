@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Train — Personal Strength Training",
+  "short_name": "Train",
+  "description": "Log strength workouts and track your progress.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141613",
+  "theme_color": "#141613",
+  "icons": [
+    {"src":"./train-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./train-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

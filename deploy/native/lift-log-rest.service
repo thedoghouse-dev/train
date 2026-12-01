@@ -1,0 +1,20 @@
+[Unit]
+Description=Train rest notification dispatcher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=lift-log-rest
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -u /opt/lift-log-rest/rest_push.py
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
