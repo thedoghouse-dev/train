@@ -28,7 +28,9 @@ See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes 
 
 ## Current work
 
-- **Git checkpoint.** Commit `2f5f0c1`, pushed to GitHub and verified on `thedoghouse-dev/train` (`main`), includes migrations 014–027, nutrition, USDA data, health and energy features, recovery updates, tests, fixtures and project guidance. The changelog and roadmap are partial histories. No production deployment was performed for this Git sync.
+- **Workflow.** AGENTS.md now requires Codex to include the handoff in each completed change, commit it with the relevant files, push the current branch to GitHub and verify the remote tip. This documentation update requires no app deployment.
+
+- **Git checkpoint.** Commit `2f5f0c1`, pushed to GitHub and verified on `thedoghouse-dev/train` (`main`), includes migrations 014–027, nutrition, USDA data, health and energy features, recovery updates, tests, fixtures and project guidance. The changelog and roadmap are partial histories.
 - **Live check.** Production served private registration and frontend release 131. All 15 top-level HTML, CSS, manifest and JavaScript files matched local text after accounting for private registration, line endings and trailing whitespace. This check did not verify deployed CFML, database migrations or signed-in behavior. This review changed documentation only.
 - **Tests.** Node syntax checks passed for browser and test JavaScript. Docker Desktop's Linux engine was unavailable, so the API and browser suites were not run during this review. Run them against development before API changes.
 - **Open items.** The [guide review log](exercise-guide-run-history.jsonl) recorded 80 reachable destinations on 2026-12-21. The ExRx hammer curl guide demonstrates alternating arms and mentions simultaneous curls only in comments. The [roadmap](ROADMAP.md) still lists offline catalog and equipment management and side-by-side conflict comparison. No implementation task was selected during this review.
