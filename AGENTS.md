@@ -4,6 +4,8 @@ Keep the browser app in `public/`, CFML API logic in `server/`, and numbered Mar
 
 Deploy completed Train changes to production and verify the live release as part of each change.
 
+Keep exercise demonstration drafts outside the repository and deployment paths. Check the exact movement against reliable form guidance and show the user the rendered clip. Publish only after the user explicitly approves that specific exercise and video version. Revisions require fresh approval.
+
 ## Conversation context
 
 Train is a mobile-first home strength training app with offline workout logging, nutrition and health tracking. At the start of a new conversation, read [the project handoff](docs/HANDOFF.md) and check `git status --short` before editing. Preserve existing work.

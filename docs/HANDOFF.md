@@ -28,6 +28,8 @@ See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes 
 
 ## Current work
 
+- **Exercise videos.** AGENTS.md records per-version approval before publication. Hammer curl v1 is a private Blender pilot using simultaneous arms per ACE. Checked the exported start, peak and lowering poses (96 frames at 24 fps). Awaiting user review. No app deployment or schedule change. The weekly task audits external guides.
+
 - **Workflow.** AGENTS.md now requires Codex to include the handoff in each completed change, commit it with the relevant files, push the current branch to GitHub and verify the remote tip. This documentation update requires no app deployment.
 
 - **Git checkpoint.** Commit `2f5f0c1`, pushed to GitHub and verified on `thedoghouse-dev/train` (`main`), includes migrations 014–027, nutrition, USDA data, health and energy features, recovery updates, tests, fixtures and project guidance. The changelog and roadmap are partial histories.
