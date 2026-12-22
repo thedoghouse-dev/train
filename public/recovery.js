@@ -22,9 +22,32 @@ export function recoveryTrend(entries, selection) {
       [low, (high+low)/2, high], "by recovery date") : '<p class="empty">No values for this measure in the selected range.</p>'}`;
 }
 
-export function recoveryView(entries, selection) {
+function muscleRows(state) {
+  const latest = state.lastMuscleSessions || {};
+  const today = localToday();
+  const sore = new Set((state.muscleSoreness || []).filter(flag => flag.loggedOn === today).map(flag => flag.muscle));
+  return (state.muscles || []).toSorted((a,b) => (latest[b.id]?.at || 0) - (latest[a.id]?.at || 0)).map(({id,name}) => {
+    const session = latest[id];
+    const detail = session ? `${date(session.at)} · ${session.sets} working ${session.sets === 1 ? "set" : "sets"}` : "No working sets logged";
+    const flagged = sore.has(id);
+    return `<div class="data-row measurement-row"><div><b>${h(name)}</b><p>${detail}</p></div>
+      <button class="${flagged ? "primary" : "secondary"} compact" data-action="muscle-soreness" data-id="${h(id)}"
+      aria-label="Sore today, ${h(name)}" aria-pressed="${flagged}">${flagged ? "Sore today ✓" : "Flag soreness"}</button></div>`;
+  }).join("");
+}
+
+export function recoveryView(state, selection) {
+  const entries = state.recovery || [];
+  const age = state.settings?.age;
+  const context = age || state.settings?.birthday ? `Profile age ${h(age)}. ${state.recoveryRotation ? `Home favors other muscle groups for ${state.recoveryRotation.hours} hours after a session.` : "Home uses your recent workouts to suggest exercises."}`
+    : '<a href="#settings">Add your birthday in Settings</a> for recovery context.';
   return `<a class="back-link" href="#progress">${icon("back")} Progress</a>
-    ${title("Recovery", "", `<button class="primary" data-action="recovery-form">${icon("plus")} Log recovery</button>`)}
+    ${title("Recovery", "")}
+    <section class="card panel"><h2>Muscle recovery</h2><p>${context}</p>
+    <p class="muted">Latest completed session for each primary muscle. Warm-ups are excluded. Flag any muscle that feels sore today.</p>
+    ${muscleRows(state)}</section>
+    <section class="card panel"><h2>Optional recovery journal</h2><p>Record sleep, energy, overall soreness or a note whenever you want.</p>
+    <button class="secondary" data-action="recovery-form">${icon("plus")} Log recovery</button></section>
     <p class="measurement-offline muted" data-measurement-offline hidden>Reconnect to save recovery entries.</p>
     <section class="card panel progress-panel"><h2>Recovery trends</h2><div id="recovery-trends">${recoveryTrend(entries,selection)}</div></section>
     <section class="card panel"><h2>Recovery history</h2>${entries.toSorted((a,b) => b.loggedOn.localeCompare(a.loggedOn)).map(entry =>

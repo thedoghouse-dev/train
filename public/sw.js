@@ -1,10 +1,10 @@
 import { saved } from "./storage.js";
 import { drainOutbox, isRetryable, workoutSyncTag } from "./offline.js";
 
-const release = 60;
+const release = 131;
 const CACHE = "lift-log-shell-v" + release;
-const assets = ["rest-alerts.js", "styles.css", "app.js", "recovery.js", "backup.js", "views.js", "storage.js", "charts.js", "routines.js", "offline.js", "measurements.js"];
-const shell = ["./", "./index.html", "./manifest.webmanifest", "./train-192.png", "./train-512.png", "./gym-hero.jpg", "./exercise-photos.jpg", "./exercise-photos-more.jpg",
+const assets = ["nutrition.js", "rest-alerts.js", "styles.css", "app.js", "recovery.js", "backup.js", "views.js", "storage.js", "charts.js", "routines.js", "offline.js", "measurements.js"];
+const shell = ["./", "./index.html", "./manifest.webmanifest?v=" + release, "./train-192.png", "./train-512.png", "./gym-hero.jpg", "./exercise-photos.jpg", "./exercise-photos-more.jpg",
   ...assets.map(asset => "./" + asset + "?v=" + release)];
 const staticUrls = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 

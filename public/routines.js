@@ -80,34 +80,91 @@ export function scheduledCopy(state, template) {
     saved.exercises.every((step, i) => step.exerciseId === template.exercises[i].exerciseId));
 }
 
-export function routinesView(state) {
+const descriptions = {
+  push: "Pressing movements for your chest, shoulders, and triceps.",
+  pull: "Rows, curls, and rear-shoulder work for your upper body.",
+  legs: "Lower-body movements for your thighs, glutes, and calves.",
+  "muscle-back": "Pulling movements that train your upper and mid-back.",
+  "muscle-shoulders": "Presses and raises that train your shoulders from different angles.",
+  "muscle-chest": "Chest-focused movements, including presses and fly variations.",
+  "muscle-biceps": "Curl variations that train the front of your upper arms.",
+  "muscle-triceps": "Elbow-extension work for the back of your upper arms.",
+  "muscle-core": "Exercises that challenge trunk strength and stability."
+};
+
+export function routinesView(state, key) {
   const favorites = favoriteKeys(state);
-  function favorite(key, label) {
-    const active = favorites.has(key);
-    return `<button class="secondary compact favorite" data-action="routine-favorite" data-id="${h(key)}"
-      aria-label="Favorite ${h(label)}" aria-pressed="${active}">${active ? "★" : "☆"}</button>`;
+  const templates = predefinedRoutines(state);
+  const exercises = new Map(state.exercises.map(item => [item.id, item]));
+
+  function count(routine) {
+    const n = routine.exercises.length;
+    return `${n} ${n === 1 ? "exercise" : "exercises"}`;
   }
-  function card(routine) {
-    const predefined = !!routine.key;
-    const id = predefined ? routine.key : routine.id;
-    const days = scheduledDays((predefined && scheduledCopy(state, routine)) || routine).map(day => weekdays[day]).join(", ") || "Unscheduled";
-    const entries = routine.exercises.map(step => [step, state.exercises.find(item => item.id === step.exerciseId)]);
-    const label = predefined ? "Predefined" : categories.find(([value]) => value === routine.category)?.[1];
-    return `<section class="card panel routine-card"><div class="routine-overview">
-      <details><summary><h2>${h(routine.name)}</h2><small>${h(label)} · ${days} · ${entries.length} ${entries.length === 1 ? "exercise" : "exercises"}</small></summary>
-      <ol>${entries.map(([step, item]) => `<li><div class="routine-exercise"><div><b>${h(item?.name || "Exercise")}</b>
+
+  function description(routine) {
+    return h(descriptions[routine.key] || `Exercises focused on ${routine.name.toLowerCase()}.`);
+  }
+
+  function days(routine) {
+    const saved = routine.key ? scheduledCopy(state, routine) : routine;
+    return scheduledDays(saved || routine).map(day => weekdays[day]).join(", ");
+  }
+
+  function schedule(routine) {
+    return `<button class="routine-schedule" data-action="assign-days" data-id="${h(routine.key || routine.id)}"
+      data-source="${routine.key ? "predefined" : "saved"}" aria-label="Assign days for ${h(routine.name)}">Assign days</button>`;
+  }
+
+  function exerciseList(routine) {
+    return `<ol>${routine.exercises.map(step => {
+      const item = exercises.get(step.exerciseId);
+      const name = h(item?.name || "Exercise");
+      const id = "exercise-" + step.exerciseId;
+      const active = favorites.has(id);
+      return `<li><div class="routine-exercise"><div><b>${name}</b>
         <small>${h(targetText(step, item))}${item?.available ? "" : " · unavailable"}</small></div>
-        ${favorite("exercise-" + step.exerciseId, item?.name || "Exercise")}</div></li>`).join("")}</ol>
-      <button class="secondary compact" data-action="favorite-copy" data-id="${id}" data-source="${predefined ? "predefined" : "saved"}">Create routine from favorites</button>
-      </details></div>
-      <div class="routine-buttons"><button class="secondary compact" data-action="assign-days" data-id="${id}"
-        data-source="${predefined ? "predefined" : "saved"}" aria-label="Assign days for ${h(routine.name)}">Assign days</button>
-      ${predefined ? "" : `<button class="secondary compact" data-action="routine-form" data-id="${id}" aria-label="Edit ${h(routine.name)}">Edit</button>`}</div></section>`;
+        <button class="secondary compact favorite" data-action="routine-favorite" data-id="${id}"
+          aria-label="Favorite ${name}" aria-pressed="${active}">${active ? "★" : "☆"}</button></div></li>`;
+    }).join("")}</ol>
+    <button class="secondary compact" data-action="favorite-copy" data-id="${h(routine.key || routine.id)}"
+      data-source="${routine.key ? "predefined" : "saved"}">Create routine from favorites</button>`;
   }
-  return `<div class="page-heading"><div><h1>Routines</h1><p>Open a routine to see its exercises and choose favorites.</p></div>
+
+  if (key) {
+    const routine = templates.find(item => item.key === key);
+    const back = '<a class="text-button" href="#routines">← All routines</a>';
+    if (!routine) return `${back}<p class="empty">Routine unavailable.</p>`;
+    const assigned = days(routine);
+    return `${back}<section class="card panel routine-card routine-detail"><header><h2>${h(routine.name)}</h2>
+      <p>${description(routine)}</p><p><strong>${count(routine)}</strong> · Star exercises to prioritize them in Home recommendations.</p></header>
+      ${exerciseList(routine)}<footer>${assigned ? h(assigned) + " · " : ""}${schedule(routine)}</footer></section>`;
+  }
+
+  function preview(routine) {
+    const starred = routine.exercises.filter(step => favorites.has("exercise-" + step.exerciseId)).length;
+    const available = routine.exercises.filter(step => exercises.get(step.exerciseId)?.available).length;
+    const assigned = days(routine);
+    return `<a class="card panel routine-preview" href="#routines/${h(routine.key)}" aria-label="View ${h(routine.name)} exercises">
+      <div class="routine-preview-title"><h3>${h(routine.name)}</h3><span aria-hidden="true">↗</span></div>
+      <p>${description(routine)}</p><strong>${count(routine)} · ${starred} ${starred === 1 ? "favorite" : "favorites"}</strong>
+      <div class="equipment-meter" aria-hidden="true"><i style="width:${100 * available / (routine.exercises.length || 1)}%"></i></div>
+      <small>${available} available with your equipment</small>${assigned ? `<small>${h(assigned)}</small>` : ""}</a>`;
+  }
+
+  function savedCard(routine) {
+    const label = categories.find(([value]) => value === routine.category)?.[1];
+    return `<section class="card panel routine-card"><div class="routine-overview">
+      <details><summary><h2>${h(routine.name)}</h2><small>${h(label)} · ${days(routine) || "Unscheduled"} · ${count(routine)}</small></summary>
+      ${exerciseList(routine)}</details></div><div class="routine-buttons">${schedule(routine)}
+      <button class="secondary compact" data-action="routine-form" data-id="${routine.id}" aria-label="Edit ${h(routine.name)}">Edit</button>
+      <button class="text-button danger" data-action="remove-routine" data-id="${routine.id}" aria-label="Remove ${h(routine.name)} from saved routines">Remove</button></div></section>`;
+  }
+
+  return `<div class="form-actions page-actions">
     <button class="primary" data-action="routine-form">${icon("plus")} New custom routine</button></div>
-    <h2>Predefined routines</h2><div class="routine-list">${predefinedRoutines(state).map(card).join("")}</div>
-    <h2>Saved routines</h2><div class="routine-list">${state.routines.map(card).join("") || '<p class="empty">Your custom and scheduled routines appear here.</p>'}</div>`;
+    <h2>Predefined routines</h2><div class="routine-gallery">${templates.map(preview).join("")}</div>
+    <h2>Saved routines</h2><div class="routine-list">${state.routines.map(savedCard).join("") || '<p class="empty">Your custom and scheduled routines appear here.</p>'}</div>`;
 }
 
 export function targetText(plan, exercise) {

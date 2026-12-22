@@ -36,7 +36,7 @@ test("mobile sessions queue offline, survive reloads, and sync without duplicate
     await page.getByLabel("Email").fill("lift-log-browser-" + randomUUID() + "@example.test");
     await page.getByLabel("Password").fill("Workout-test-" + randomUUID());
     await page.getByRole("button", { name: "Create account", exact: true }).click();
-    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    await page.getByRole("heading", { name: "Exercise", exact: true }).waitFor();
     await assertLayout(page);
     await screenshot(page, "mobile-dashboard");
     await page.evaluate(() => navigator.serviceWorker.ready);
@@ -94,7 +94,7 @@ test("mobile sessions queue offline, survive reloads, and sync without duplicate
       await page.getByRole("heading", { name: title, exact: true }).waitFor();
     }
     await page.reload();
-    await page.getByRole("navigation").getByRole("link", {name:"Home"}).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", {name: "Exercise"}).click();
     const offlineTimeline = page.getByRole("region", {name:"Today’s exercise timeline"});
     await offlineTimeline.waitFor();
     assert.equal(await offlineTimeline.locator("summary").filter({hasText:"Plank"}).count(), 2);
@@ -152,15 +152,17 @@ test("mobile sessions queue offline, survive reloads, and sync without duplicate
     assert.equal(editedState.workouts.find(item => item.title === "Edited workout").exercises[0].sets.at(-1).performedAt, originalTime);
     await page.getByText("RIR 0 · RPE 9", { exact: false }).waitFor();
     assert.equal(await page.getByText("Tempo 3-1-X-0", { exact: false }).count(), 0);
-    await page.getByRole("link", { name: "Home", exact: true }).click();
-    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    await page.getByRole("link", { name: "Exercise", exact: true }).click();
+    await page.getByRole("heading", { name: "Exercise", exact: true }).waitFor();
+    await page.locator(".recent-activity").getByRole("button", {name:"See more"}).click();
     await page.getByRole("link", { name: /Edited workout .*1 exercise/ }).waitFor();
     assert.equal(await page.getByText("Invalid Date", { exact: false }).count(), 0);
     assert.equal(await page.locator(".calendar-grid .trained").count(), 1);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await assertLayout(page);
     await screenshot(page, "desktop-dashboard");
-    await page.getByRole("link", { name: "Exercises", exact: true }).click();
+    await page.getByRole("link", { name: "Exercise", exact: true }).click();
+    await page.getByRole("navigation", { name: "Exercise sections" }).getByRole("link", { name: "Exercise library" }).click();
     await page.getByRole("searchbox", { name: "Search exercises" }).fill("bench press");
     await page.getByRole("link", { name: /Dumbbell bench press/ }).click();
     await page.getByRole("heading", { name: "Personal records" }).waitFor();
@@ -195,9 +197,11 @@ test("mobile scheduled exercise starts a workout with a persistent rest timer an
     await page.getByLabel("Email").fill("lift-log-phase2-" + randomUUID() + "@example.test");
     await page.getByLabel("Password").fill("Workout-test-" + randomUUID());
     await page.getByRole("button", { name: "Create account", exact: true }).click();
-    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-    const navigation = page.getByRole("navigation");
-    await navigation.getByRole("link", { name: "Exercises", exact: true }).click();
+    await page.getByRole("heading", { name: "Exercise", exact: true }).waitFor();
+    const navigation = page.getByRole("navigation", { name: "Main navigation" });
+    assert.deepEqual(await navigation.getByRole("link").allTextContents(), ["Exercise", "Nutrition", "Progress", "Settings"]);
+    await navigation.getByRole("link", { name: "Exercise", exact: true }).click();
+    await page.getByRole("navigation", { name: "Exercise sections" }).getByRole("link", { name: "Exercise library" }).click();
     await page.getByRole("searchbox", { name: "Search exercises" }).fill("Incline dumbbell press");
     await page.getByRole("link", { name: /Incline dumbbell press.*Equipment needed/ }).waitFor();
 
@@ -209,7 +213,8 @@ test("mobile scheduled exercise starts a workout with a persistent rest timer an
     await equipment.getByRole("button", { name: "Save equipment" }).click();
     await page.getByText("Incline bench", { exact: true }).waitFor();
 
-    await navigation.getByRole("link", { name: "Routines", exact: true }).click();
+    await navigation.getByRole("link", { name: "Exercise", exact: true }).click();
+    await page.getByRole("link", { name: "Routines", exact: true }).click();
     await page.getByRole("button", { name: "New custom routine", exact: true }).click();
     const routine = page.getByRole("dialog");
     await routine.getByLabel("Routine name").fill("Incline Day");
@@ -244,7 +249,7 @@ test("mobile scheduled exercise starts a workout with a persistent rest timer an
     const today = await page.evaluate(() => new Date().toLocaleDateString("en-US", {weekday:"long"}));
     await routine.getByLabel(today, {exact:true}).check();
     await routine.getByRole("button", {name:"Save days"}).click();
-    await navigation.getByRole("link", {name:"Home",exact:true}).click();
+    await navigation.getByRole("link", {name: "Exercise",exact:true}).click();
     await page.getByRole("heading", {name:"Your favorite exercises"}).waitFor();
     await page.locator(".daily-menu .daily-choice").filter({hasText:"Incline dumbbell press"}).first().click();
     const incline = page.locator(".workout-card").filter({ has: page.getByRole("heading", { name: "Incline dumbbell press" }) });
@@ -300,22 +305,23 @@ test("mobile scheduled exercise starts a workout with a persistent rest timer an
     assert.equal(saved.status(), 200);
     await page.reload();
     await navigation.getByRole("link", { name: "Progress", exact: true }).click();
-    const table = page.getByRole("table", { name: "Weekly training by muscle group" });
+    const table = page.getByRole("table", { name: "Training by muscle group" });
     const values = name => table.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) })
       .getByRole("cell").allTextContents();
     await table.waitFor();
     await assertLayout(page);
     await screenshot(page, "mobile-muscle-progress");
     assert.deepEqual(await values("Chest"), ["1", "1", "400"]);
-    await page.getByRole("button", { name: "Previous week" }).click();
-    await page.getByText("No sets logged in finished workouts this week.", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Previous week" }).click();
-    assert.deepEqual(await values(/Legs/), ["1", "1", "0"]);
-    assert.equal(await page.getByRole("button", { name: "Previous week" }).isDisabled(), true);
-    await page.getByRole("button", { name: "Next week" }).click();
-    await page.getByText("No sets logged in finished workouts this week.", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "This week" }).click();
-    assert.deepEqual(await values("Chest"), ["1", "1", "400"]);
+    const ranges = page.getByRole("group", {name:"Muscle group date range"});
+    assert.equal(await ranges.getByRole("button",{name:"Last 7 days"}).getAttribute("aria-pressed"),"true");
+    assert.deepEqual(await values(/Legs/), ["0", "0", "0"]);
+    for (const name of ["Last 28 days","Last quarter","Last year"]) {
+      await ranges.getByRole("button",{name}).click();
+      assert.deepEqual(await values(/Legs/), ["1", "1", "0"]);
+      assert.deepEqual(await values("Chest"), ["1", "1", "400"]);
+    }
+    await ranges.getByRole("button",{name:"Last 7 days"}).click();
+    assert.deepEqual(await values(/Legs/), ["0", "0", "0"]);
     const progression = page.locator(".progression-panel");
     await progression.getByText(/More data needed/).click();
     const squatResult = progression.locator(".trend-result").filter({hasText:"Bodyweight squat"});
@@ -413,8 +419,16 @@ test("mobile recovery logs show sleep and rating trends after reload", { timeout
     await page.getByLabel("Email").fill("lift-log-recovery-" + randomUUID() + "@example.test");
     await page.getByLabel("Password").fill("Workout-test-" + randomUUID());
     await page.getByRole("button",{name:"Create account",exact:true}).click();
-    await page.getByRole("navigation").getByRole("link",{name:"Progress"}).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link",{name:"Progress"}).click();
     await page.getByRole("link",{name:"Recovery",exact:true}).click();
+    const sore = page.getByRole("button",{name:"Sore today, Chest",exact:true});
+    assert.equal(await sore.getAttribute("aria-pressed"),"false");
+    await sore.click();
+    await page.locator('[data-action="muscle-soreness"][aria-pressed="true"]').waitFor();
+    await page.reload();
+    assert.equal(await sore.getAttribute("aria-pressed"),"true");
+    await sore.click();
+    await page.locator('[data-action="muscle-soreness"][data-id="chest"][aria-pressed="false"]').waitFor();
     for (const [day,hours,energy] of [["2024-02-28","7","3"],["2024-02-29","8","4"]]) {
       await page.getByRole("button",{name:"Log recovery"}).click();
       const dialog = page.getByRole("dialog");
@@ -459,7 +473,7 @@ test("mobile body measurements show dated trends and support edits", { timeout: 
     await page.getByLabel("Email").fill("lift-log-measurements-" + randomUUID() + "@example.test");
     await page.getByLabel("Password").fill("Workout-test-" + randomUUID());
     await page.getByRole("button", { name: "Create account", exact: true }).click();
-    await page.getByRole("navigation").getByRole("link", { name: "Progress", exact: true }).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Progress", exact: true }).click();
     await page.getByRole("link", { name: "Body measurements" }).click();
     await page.getByRole("heading", { name: "Body measurements" }).waitFor();
     const log = async (day, weight, waist) => {
@@ -498,12 +512,23 @@ test("mobile body measurements show dated trends and support edits", { timeout: 
     assert.equal(await dialog.getByLabel("Date", { exact: true }).inputValue(), days[1]);
     await dialog.getByLabel("Waist (in)").fill("33.25");
     await dialog.getByLabel("Left arm (in)").fill("12.5");
+    await dialog.getByLabel("Height (in)",{exact:true}).fill("70");
+    await dialog.getByLabel("Body fat (%)",{exact:true}).fill("20");
     await dialog.getByRole("button", { name: "Save measurement" }).click();
     await chart.getByText("−0.75 in", { exact: true }).waitFor();
     await page.reload();
     await page.getByText("Left arm · 12.5 in", { exact: true }).waitFor();
+    await page.getByText(/Fat-free mass index ·/).waitFor();
+    await page.getByRole("button",{name:"Log blood oxygen"}).click();
+    await dialog.getByLabel("Blood oxygen (%)").fill("98");
+    await dialog.getByLabel("Pulse (bpm, optional)").fill("72");
+    await dialog.getByRole("button",{name:"Save reading"}).click();
+    await page.getByText("Blood oxygen · 98% SpO₂").waitFor();
+    await page.getByRole("button",{name:"Log measurement"}).click();
+    assert.equal(await dialog.getByLabel("Height (in)",{exact:true}).inputValue(),"70");
+    await dialog.getByRole("button",{name:"Close dialog"}).click();
     assert.equal(await page.getByRole("button", { name: /Edit measurement for/ }).count(), 2);
-    await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Settings" }).click();
     const downloads = {};
     const manage = page.getByRole("button",{name:"Manage read-only connection"});
     await manage.click();
@@ -528,7 +553,7 @@ test("mobile body measurements show dated trends and support edits", { timeout: 
     await page.getByRole("button", { name: "Delete entry" }).click();
     await page.getByText("Measurement deleted.", { exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: /Edit measurement for/ }).count(), 1);
-    await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Settings" }).click();
     await page.getByRole("button", { name: "Restore from JSON" }).click();
     await page.getByLabel("Train JSON backup").setInputFiles({
       name: "backup.json", mimeType: "application/json", buffer: Buffer.from(downloads.JSON)
@@ -611,7 +636,7 @@ test("Home suggests the local weekday split and starts its saved exercises", asy
       assert.ok(await hero.locator("button.daily-choice").count());
     }
     await page.route("**/index.cfm?r=workout", r => r.fulfill({json:{version:1}}));
-    const home = page.getByRole("navigation").getByRole("link",{name:"Home"});
+    const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link",{name: "Exercise"});
     const setForm = page.locator('form[data-form="set"]').last();
     await page.locator(".suggestion-card .daily-choice").filter({hasText:"Goblet squat"}).getByText("Next set · 11 reps at 30 lb each",{exact:true}).waitFor();
     await page.locator(".suggestion-card .daily-choice").filter({hasText:"Goblet squat"}).click();
@@ -649,7 +674,7 @@ test("Home suggests the local weekday split and starts its saved exercises", asy
     await swapped.click();
     await page.getByRole("heading", { name: "Split squat" }).waitFor();
     assert.equal(await page.getByLabel("Workout name").inputValue(), "Split squat");
-    await page.getByRole("navigation").getByRole("link", { name: "Home" }).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Exercise" }).click();
     await page.locator(".daily-menu").getByRole("link", { name: "Resume session" }).waitFor();
   } finally {
     await browser.close();
@@ -680,8 +705,8 @@ test("paused routine shows remaining working sets and resumes the chosen exercis
     });
     await page.goto(new URL("#workout", base).href);
     await page.getByText("1 of 2 planned exercises complete · 3 working sets left").waitFor();
-    await page.getByRole("navigation").getByRole("link", {name:"Home"}).click();
-    await page.getByRole("heading", {name:"Dashboard"}).waitFor();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", {name: "Exercise"}).click();
+    await page.getByRole("heading", {name: "Exercise",exact:true}).waitFor();
     await page.getByText("Workout paused", {exact:true}).waitFor();
     const picker = page.getByRole("region", {name: "Resume with an exercise"});
     await picker.getByRole("heading", {name:"Upper body"}).waitFor();
@@ -811,6 +836,10 @@ test("open-day cards weigh muscle history and the next two scheduled days", asyn
     });
     workouts.push({...workouts[0],id:randomUUID(),exercises:[{...exercises[6],exerciseId:7,
       sets:[{kind:"warmup",side:"both",weight:15,reps:12,performedAt:sunday-86400000}]}]});
+    for (const daysAgo of [29, 30]) {
+      const time = sunday - daysAgo * 86400000;
+      workouts.push({...workouts[0], id:randomUUID(), startedAt:time, finishedAt:time, exercises:[]});
+    }
     const routine = {name:"Leg day",weekdays:[1,4],exercises:[{exerciseId:3}]};
     const state = {account:{id:1,email:"rank@example.test"},settings:{},workouts,exercises,routines:[routine],records:[],muscles:[],equipment:[]};
     state.recommendations = {7:[{side:"both",reason:"build",value:13,load:15}],
@@ -822,8 +851,21 @@ test("open-day cards weigh muscle history and the next two scheduled days", asyn
     assert.deepEqual(await cards.locator("b").allTextContents(),["Row","Curl","Crunch"]);
     const context = page.locator(".daily-menu > .daily-grid .exercise-context");
     assert.equal(await context.first().getAttribute("open"),null);
-    const sections = await page.locator(".content > section").evaluateAll(items => items.map(item => item.getAttribute("aria-label") || item.querySelector("h2")?.textContent));
-    assert.deepEqual(sections.slice(0,2),["Training totals","Recent activity"]);
+    const sections = await page.locator(".content > section, .home-summary > section").evaluateAll(items => items.map(item => item.getAttribute("aria-label") || item.querySelector("h2")?.textContent));
+    assert.deepEqual(sections.slice(0,5),["Suggested exercises","Today’s exercise timeline","Training summary","Progress","Recent activity"]);
+    assert.ok(await cards.first().evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+    const metrics = page.locator('[aria-labelledby="home-training"] .summary-metrics');
+    assert.deepEqual(await metrics.locator("dt").allTextContents(),
+      ["Workouts past 7 days","Workouts past 30 days","Volume past 7 days"]);
+    assert.deepEqual(await metrics.locator("dd").allTextContents(),["4","6","200 lb"]);
+    const activity = page.locator(".recent-activity");
+    const rows = activity.locator(".data-row:visible");
+    assert.equal(await rows.count(),1);
+    assert.equal(await rows.first().getAttribute("href"),"#history/"+workouts.toSorted((a,b)=>b.finishedAt-a.finishedAt)[0].id);
+    await activity.getByRole("button",{name:"See more"}).click();
+    assert.equal(await rows.count(),3);
+    await activity.getByRole("button",{name:"See less"}).click();
+    assert.equal(await rows.count(),1);
     await context.first().locator("summary").click();
     await context.last().locator("summary").click();
     assert.match(await context.first().innerText(),/Last logged.*Nov 23, 2026/);
@@ -875,11 +917,41 @@ test("open-day cards weigh muscle history and the next two scheduled days", asyn
     assert.equal(loggedSet.weight,10);
     assert.equal(loggedSet.reps,11);
     await page.getByRole("button",{name:"Add set",exact:true}).waitFor();
-    await page.getByRole("navigation").getByRole("link",{name:"Home"}).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link",{name: "Exercise"}).click();
     await cards.first().waitFor();
     assert.deepEqual(await cards.locator("b").allTextContents(),["Row","Curl","Crunch"]);
     await page.getByRole("region",{name:"Today’s exercise timeline"}).getByText("Lunge",{exact:true}).waitFor();
   } finally {await browser.close();}
+});
+
+test("Home rotates around recent sessions and primary or secondary soreness", async () => {
+  const browser = await chromium.launch({channel});
+  try {
+    const page = await browser.newPage();
+    const now = Date.UTC(2026,10,29,19);
+    await page.clock.setFixedTime(new Date(now));
+    const exercises = [["Press","chest",["arms"]],["Row","back",[]],["Squat","legs",[]],["Curl","arms",[]]]
+      .map(([name,muscle,secondary],i) => ({id:i+1,name,muscle,secondary,available:true}));
+    const state = {account:{id:1,email:"rotation@example.test"},settings:{age:67},workouts:[],exercises,routines:[],
+      records:[],muscles:[],equipment:[],recoveryRotation:{hours:72,preferOtherUntil:{back:now+3600000}},
+      muscleSoreness:[{muscle:"arms",loggedOn:"2026-11-29"},{muscle:"legs",loggedOn:"2026-11-28"}]};
+    await page.route("**/index.cfm?r=state",r=>r.fulfill({json:state}));
+    await page.goto(base);
+    const picks = page.locator(".daily-menu > .daily-grid .daily-choice b");
+    await picks.first().waitFor();
+    assert.deepEqual(await picks.allTextContents(),["Squat"]);
+    state.routines = [{id:1,name:"Upper",weekdays:[0],exercises:[{exerciseId:1},{exerciseId:2}]}];
+    await page.reload();
+    await page.getByRole("heading",{name:"Suggested instead"}).waitFor();
+    assert.deepEqual(await picks.allTextContents(),["Squat"]);
+    state.muscleSoreness.push({muscle:"legs",loggedOn:"2026-11-29"});
+    await page.reload();
+    await page.getByText(/Consider a rest day/).waitFor();
+    state.recoveryRotation.preferOtherUntil.back = now;
+    await page.reload();
+    await picks.first().waitFor();
+    assert.deepEqual(await picks.allTextContents(),["Row"]);
+  } finally { await browser.close(); }
 });
 
 test("exercise training groups combine with existing filters and open a form guide", async () => {
@@ -890,11 +962,15 @@ test("exercise training groups combine with existing filters and open a form gui
     await page.getByLabel("Email").fill("lift-log-guides-" + randomUUID() + "@example.test");
     await page.getByLabel("Password").fill("Workout-test-" + randomUUID());
     await page.getByRole("button", { name: "Create account", exact: true }).click();
-    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    await page.getByRole("heading", { name: "Exercise", exact: true }).waitFor();
     await page.goto(new URL("#exercises", base).href);
     const group = page.getByLabel("Training group");
     const rows = page.locator("#exercise-results a");
-    for (const [value, count] of [["upper", 24], ["legs", 8], ["core", 7], ["push", 14], ["pull", 10]]) {
+    await rows.filter({hasText:"Dumbbell Decline Bench Press"}).click();
+    assert.equal(await page.getByRole("link",{name:"ExRx.net form guide"}).getAttribute("href"),
+      "https://exrx.net/WeightExercises/PectoralSternal/DBDeclineBenchPress");
+    await page.goBack();
+    for (const [value, count] of [["upper", 25], ["legs", 8], ["core", 7], ["push", 15], ["pull", 10]]) {
       await group.selectOption(value);
       assert.equal(await rows.count(), count);
     }
@@ -938,9 +1014,9 @@ test("exercise stars sync across two browsers, including offline edits and an ol
     }
     await assertEventually(async()=> (await ids()).includes(press.id));
     await mobile.goto(new URL("#routines",base).href);
-    const push = mobile.locator(".routine-card").filter({has:mobile.getByRole("heading",{name:"Push",exact:true})});
-    await push.locator("summary").click();
-    const button = push.getByRole("button",{name:"Favorite Dumbbell floor press",exact:true});
+    await mobile.getByRole("link",{name:"View Push exercises"}).click();
+    await mobile.waitForURL("**/#routines/push");
+    const button = mobile.getByRole("button",{name:"Favorite Dumbbell floor press",exact:true});
     assert.equal(await button.getAttribute("aria-pressed"),"true");
     await phone.setOffline(true);
     await button.click();
@@ -955,9 +1031,303 @@ test("exercise stars sync across two browsers, including offline edits and an ol
     await assertEventually(async()=> (await ids()).includes(press.id));
     await page.goto(new URL("#routines",base).href);
     await page.reload();
-    const desktopPush = page.locator(".routine-card").filter({has:page.getByRole("heading",{name:"Push",exact:true})});
-    await desktopPush.locator("summary").click();
-    assert.equal(await desktopPush.getByRole("button",{name:"Favorite Dumbbell floor press",exact:true}).getAttribute("aria-pressed"),"true");
+    await page.getByRole("link",{name:"View Push exercises"}).click();
+    await page.reload();
+    assert.equal(await page.getByRole("button",{name:"Favorite Dumbbell floor press",exact:true}).getAttribute("aria-pressed"),"true");
+    await page.getByRole("link",{name:"All routines"}).click();
+    const push = page.getByRole("link",{name:"View Push exercises"});
+    await push.getByText(/1 favorite$/).waitFor();
+    await push.click();
+    const second = page.locator(".routine-detail li").filter({hasNotText:"unavailable"})
+      .getByRole("button",{pressed:false}).first();
+    const secondName = (await second.getAttribute("aria-label")).slice("Favorite ".length);
+    await second.click();
+    await page.getByRole("link",{name:"All routines"}).click();
+    await push.getByText(/2 favorites$/).waitFor();
+    assert.deepEqual((await (await desktop.request.get(url + "?r=state")).json()).routines,[]);
+    await page.getByRole("link",{name: "Exercise",exact:true}).click();
+    const suggested = page.locator(".suggestion-card .daily-choice");
+    const star = name => page.getByRole("button",{name:"Favorite " + name,exact:true});
+    for (const name of [press.name, secondName]) {
+      assert.equal(await star(name).getAttribute("aria-pressed"),"true");
+    }
+    const third = suggested.filter({hasNotText:press.name}).filter({hasNotText:secondName}).first();
+    const thirdName = await third.locator("b").innerText();
+    const thirdId = Number(await third.getAttribute("data-id"));
+    assert.equal(await star(thirdName).getAttribute("aria-pressed"),"false");
+    await star(thirdName).click();
+    assert.equal(await star(thirdName).getAttribute("aria-pressed"),"true");
+    await assertEventually(async()=> (await ids()).includes(thirdId));
+    await star(thirdName).click();
+    await assertEventually(async()=> !(await ids()).includes(thirdId));
+    assert.equal(await star(thirdName).getAttribute("aria-pressed"),"false");
+    const homeUndo = page.getByRole("button",{name:"Undo removal of " + thirdName,exact:true});
+    await homeUndo.click();
+    assert.equal(await star(thirdName).getAttribute("aria-pressed"),"true");
+    await assertEventually(async()=> (await ids()).includes(thirdId));
+    assert.equal(await homeUndo.count(),0);
+    await star(thirdName).click();
+    const seeAll = page.getByRole("button",{name:"See all favorites",exact:true});
+    await seeAll.click();
+    const favoritesDialog = page.getByRole("dialog",{name:"All favorites"});
+    assert.equal(await favoritesDialog.locator(".daily-choice").count(),2);
+    await favoritesDialog.getByRole("button",{name:"Close dialog"}).click();
+    await page.goto(new URL("#routines/push",base).href);
+    for (let i = 0; i < 2; i++) {
+      await page.locator(".routine-detail li").filter({hasNotText:"unavailable"}).getByRole("button",{pressed:false}).first().click();
+    }
+    await page.getByRole("link",{name: "Exercise",exact:true}).click();
+    const today = await suggested.locator("b").allTextContents();
+    assert.equal(today.length,3);
+    await seeAll.click();
+    const names = await favoritesDialog.locator("b").allTextContents();
+    assert.equal(names.length,4);
+    const outside = names.find(name => !today.includes(name));
+    assert.ok(outside);
+    const removed = exercises.find(item => item.name === names.find(name => name !== outside));
+    await favoritesDialog.getByRole("button",{name:"Unstar " + removed.name,exact:true}).click();
+    assert.equal(await favoritesDialog.getByText(removed.name,{exact:true}).count(),0);
+    await assertEventually(async()=> !(await ids()).includes(removed.id));
+    const undo = favoritesDialog.getByRole("button",{name:"Undo removal of " + removed.name,exact:true});
+    await undo.click();
+    await favoritesDialog.getByRole("button",{name:"Unstar " + removed.name,exact:true}).waitFor();
+    assert.equal(await undo.count(),0);
+    await assertEventually(async()=> (await ids()).includes(removed.id));
+    await favoritesDialog.getByText(outside,{exact:true}).click();
+    await page.locator(".workout-card").getByRole("heading",{name:outside,exact:true}).waitFor();
+  } finally { await browser.close(); }
+});
+
+test("mobile nutrition diary logs recipe portions and manual macros", { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true});
+    page.setDefaultTimeout(10000);
+    await page.goto(base);
+    await page.getByLabel("Email").fill("nutrition-" + randomUUID() + "@example.test");
+    await page.getByLabel("Password").fill("Nutrition-" + randomUUID());
+    await page.getByRole("button",{name:"Create account",exact:true}).click();
+    await page.getByRole("link",{name:"Nutrition",exact:true}).click();
+    const click = name => page.getByRole("button",{name,exact:true}).click();
+    const fill = (label,value) => page.getByLabel(label,{exact:true}).fill(value);
+    await page.evaluate(()=>{
+      window.SpeechRecognition=class {
+        start(){queueMicrotask(()=>{this.onresult({results:[[{transcript:"A caramel macchiato and a bacon gouda sandwich at Starbucks"}]]});this.onend();});}
+        abort(){}
+      };
+    });
+    await page.getByRole("link",{name: "Nutrition",exact:true}).click();
+    await click("Speak a meal");
+    await page.getByText(/What size was the caramel macchiato/).waitFor();
+    await fill("What did you have?","A hot grande caramel macchiato and a bacon gouda sandwich at Starbucks");
+    await fill("Date","2024-07-12");
+    await click("Save and look up");
+    const pixels=await page.evaluate(()=>document.createElement("canvas").toDataURL("image/jpeg").split(",")[1]);
+    await page.getByRole("button",{name:"Log this meal"}).waitFor();
+    for (const label of ["Package cover","Nutrition label and ingredients"]) {
+      await page.getByLabel("Photo description").selectOption(label);
+      await page.getByLabel("Add a photo").setInputFiles({name:"product.jpg",mimeType:"image/jpeg",buffer:Buffer.from(pixels,"base64")});
+      await page.getByRole("img",{name:label,exact:true}).waitFor();
+    }
+    assert.ok(await page.getByRole("button",{name:"Log this meal"}).isDisabled());
+    const photoFixture=process.env.TRAIN_PHOTO_FIXTURE==="1";
+    if (photoFixture) {
+      await fill("What did you have?","I ate 150 g of rice and a bacon gouda sandwich at Starbucks");
+    } else {
+      await click("Remove photo 2");
+      await click("Remove photo 1");
+    }
+    await click("Save and look up");
+    if (photoFixture) {
+      await page.getByText("Nutrition label · photo 2",{exact:true}).click();
+      await page.getByText("Portion eaten: 150 g. Label values apply to 100 g.").waitFor();
+    }
+    await click("Log this meal");
+    await page.getByRole("dialog").waitFor({state:"hidden"});
+    await page.waitForURL("**/#nutrition/2024-07-12");
+    await page.getByRole("link",{name:"Next day",exact:true}).click();
+    const quick=page.getByRole("heading",{name:"Quick log"}).locator("..");
+    await quick.getByRole("button",{name:"Log for this day"}).first().click();
+    await quick.getByText("Logged for this day",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Diary date, July 13, 2024"}).click();
+    const calendar=page.getByRole("dialog",{name:"Nutrition calendar"});
+    await calendar.getByRole("button",{name:"July 12, 2024, has entries",exact:true}).waitFor();
+    assert.ok(await calendar.getByRole("button",{name:"July 13, 2024, has entries",exact:true}).getAttribute("data-logged")!==null);
+    await calendar.getByRole("button",{name:"July 14, 2024",exact:true}).waitFor();
+    await calendar.getByRole("button",{name:"Next month"}).click();
+    await calendar.getByText("August 2024",{exact:true}).waitFor();
+    await calendar.getByRole("button",{name:"Previous month"}).click();
+    await calendar.getByRole("button",{name:"July 13, 2024, has entries",exact:true}).click();
+    await calendar.waitFor({state:"hidden"});
+    await page.getByRole("link",{name:"Previous day",exact:true}).click();
+    await page.waitForURL("**/#nutrition/2024-07-12");
+    await page.getByRole("button",{name:"View meal note"}).first().click();
+    await page.getByRole("dialog").waitFor();
+    assert.equal(await page.locator("[data-spoken-gallery] figure").count(),photoFixture ? 2 : 0);
+    await page.getByRole("dialog").getByText(photoFixture ? "I ate 150 g of rice and a bacon gouda sandwich at Starbucks" : "A hot grande caramel macchiato and a bacon gouda sandwich at Starbucks").waitFor();
+    await page.reload();
+    await page.getByRole("link",{name:"Nutrition",exact:true}).click();
+    await click("Scan meal photo");
+    const photo = await page.evaluate(()=>document.createElement("canvas").toDataURL("image/jpeg").split(",")[1]);
+    await page.getByLabel("Meal photo",{exact:true}).setInputFiles({name:"meal.jpg",mimeType:"image/jpeg",buffer:Buffer.from(photo,"base64")});
+    await fill("Time eaten","07:35");
+    await click("Save photo for later");
+    await click("Review");
+    await fill("Search USDA foods","banana");
+    const match = page.getByLabel("Confirm food or recipe");
+    const ref = await match.locator('option[value^="fdc-"]').first().getAttribute("value");
+    await match.selectOption(ref);
+    await fill("Amount eaten","110");
+    await click("Save draft");
+    await page.getByRole("button",{name:"Review",exact:true}).waitFor();
+    await page.reload();
+    await click("Review");
+    assert.equal(await page.getByLabel("Amount eaten").inputValue(),"110");
+    assert.equal(await match.inputValue(),ref);
+    assert.equal(await page.getByLabel("Time eaten").inputValue(),"07:35");
+    await click("Log confirmed meal");
+    await page.getByText(/110 g weighed/).waitFor();
+    page.once("dialog",dialog=>dialog.accept());
+    const weighedEntry = page.locator(".data-row").filter({hasText:"110 g weighed"});
+    assert.equal(await weighedEntry.locator("time").getAttribute("datetime"),"07:35");
+    await weighedEntry.getByRole("button",{name:"Delete"}).click();
+    await weighedEntry.waitFor({state:"detached"});
+    await click("Add food");
+    await fill("Food name","Yogurt");
+    await fill("Serving size","100 g");
+    await fill("Protein (g)","8");
+    await fill("Carbs (g)","4");
+    await fill("Fat (g)","0");
+    await click("Save food");
+    await click("Create recipe");
+    await fill("Recipe name","Yogurt bowl");
+    await fill("Portions in the whole recipe","2");
+    await page.locator("[data-ingredient] select").selectOption({label:"Yogurt (100 g)"});
+    await fill("Food servings","3");
+    await click("Save recipe");
+    await page.locator(".data-row").filter({hasText:"Yogurt bowl"}).getByRole("button",{name:"Log",exact:true}).click();
+    await fill("Servings eaten","0.5");
+    await click("Log entry");
+    await page.getByText("0.5 servings · 6 g protein · 3 g carbs · 0 g fat").waitFor();
+    await click("Log macros");
+    await fill("Meal or food name","Snack");
+    await fill("Protein (g)","2");
+    await fill("Carbs (g)","5");
+    await fill("Fat (g)","1");
+    await click("Log entry");
+    await page.getByText("Snack",{exact:true}).waitFor();
+    await page.reload();
+    await page.getByText("Snack",{exact:true}).waitFor();
+    assert.deepEqual(await page.locator(".measurement-stats dd").allTextContents(),["8 g","8 g","1 g"]);
+    await page.getByRole("link",{name: "Exercise",exact:true}).click();
+    await page.locator("#home-training").waitFor();
+    assert.equal(await page.locator(".energy-cards, #home-nutrition, .nutrition-actions").count(), 0);
+    await page.getByRole("link",{name:"Nutrition",exact:true}).click();
+    await page.getByRole("link",{name:/Today.s calories/}).click();
+    await page.locator(".energy-cards section").filter({has:page.getByRole("heading",{name:"Calories in"})}).getByText("73 kcal").waitFor();
+    await page.getByRole("link",{name:"Today's diary"}).click();
+    await page.getByRole("heading",{name:"Daily totals"}).waitFor();
+    await page.getByRole("link",{name:"Settings",exact:true}).click();
+    await page.getByLabel("Non-workout activity level").selectOption("active");
+    await page.getByText(/Baseline reference: 2,000.2,700 kcal/).waitFor();
+    assert.equal(await page.getByLabel("Basal burn (kcal/day)").isVisible(),false);
+    await page.getByRole("link",{name: "Nutrition",exact:true}).click();
+    await page.getByRole("link",{name:/Today.s calories/}).click();
+    await page.locator(".burn-breakdown").waitFor();
+    assert.deepEqual(await page.locator(".burn-breakdown dt").allTextContents(),["Resting burn (range)","Daily activity (range)","Logged exercise today"]);
+    assert.deepEqual(await page.locator(".burn-breakdown dd").allTextContents(),["1,290–1,745 kcal","710–955 kcal","0 kcal"]);
+    assert.equal(await page.locator(".energy-output .energy-value").textContent(),"2,000–2,700 kcal");
+    assert.deepEqual(await page.locator(".intake-breakdown dt").allTextContents(),["Protein","Carbs","Fat"]);
+    await page.getByRole("link",{name:"Logged exercise today"}).click();
+    await page.getByText("No completed workouts for today.").waitFor();
+    await page.getByRole("link",{name:"Back to calories",exact:false}).click();
+    await page.locator(".burn-breakdown").waitFor();
+    await page.getByRole("link",{name:"Settings",exact:true}).click();
+    await fill("OpenRouter API key","sk-or-test-" + randomUUID());
+    await click("Save key");
+    await page.getByText("Your OpenRouter key is saved.").waitFor();
+    assert.equal(await page.getByLabel("OpenRouter API key").inputValue(),"");
+    await page.getByRole("link",{name:"Nutrition",exact:true}).click();
+    await page.route("**/index.cfm?r=meal-photo",async route=>{
+      assert.match(route.request().postDataJSON().image,/^data:image\/jpeg;base64,/);
+      await route.fulfill({json:{foods:["Yogurt"]}});
+    });
+    await page.reload();
+    await click("Scan meal photo");
+    const jpeg = await page.evaluate(()=>document.createElement("canvas").toDataURL("image/jpeg").split(",")[1]);
+    await page.getByLabel("Meal photo",{exact:true}).setInputFiles({name:"meal.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});
+    await click("Identify foods");
+    await page.getByLabel("Confirm food or recipe").selectOption({label:"Yogurt · 100 g (100 g per serving)"});
+    assert.equal(await page.getByLabel("Measure in").inputValue(),"grams");
+    assert.equal(await page.getByLabel("Amount eaten").inputValue(),"");
+    await fill("Amount eaten","150");
+    await page.getByText("12 g protein · 6 g carbs · 0 g fat · 72 kcal estimated from macros").waitFor();
+    await click("Log confirmed meal");
+    await page.getByText("150 g weighed · 12 g protein · 6 g carbs · 0 g fat").waitFor();
+    await click("Log beverage");
+    await fill("Search drinks","unlistedbrand");
+    await click("Vodka");
+    await fill("Search drinks","unlistedbrand vodka");
+    await page.getByLabel("USDA reference").selectOption("174818");
+    await page.getByLabel("Pour size").selectOption("1");
+    await fill("Name to save (optional)","Test vodka");
+    await page.locator("[data-drink-total]").getByText(/97\.02 kcal.*14\.03 g alcohol/).waitFor();
+    await click("Save and log drink");
+    await page.getByRole("heading",{name:"My beverages"}).waitFor();
+    await click("Log drink");
+    assert.equal(await page.getByLabel("USDA reference").inputValue(),"174818");
+    await page.getByText("Identify from a photo",{exact:true}).click();
+    let attempts=0;
+    await page.route("**/index.cfm?r=meal-photo",route=>{
+      attempts++;
+      return route.fulfill({json:attempts===1 ? {name:"",query:""} : {name:"Test lager",query:"light beer"}});
+    });
+    await page.getByLabel("Beverage photo").setInputFiles({name:"drink.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});
+    await page.getByText(/Could not identify the drink/).waitFor();
+    await click("Retry photo");
+    await page.getByText("Photo suggests Test lager. Choose a matching reference.").waitFor();
+    await page.waitForFunction(()=>document.querySelector('[name="drinkQuery"]')?.value==="light beer");
+    assert.equal(await page.getByLabel("USDA reference").inputValue(),"");
+    await fill("Search drinks","beer regular");
+    await page.getByLabel("USDA reference").selectOption("168746");
+    await page.getByLabel("Pour size").selectOption("1");
+    await click("Save and log drink");
+    await page.getByText("Test lager",{exact:true}).first().waitFor();
+    await page.route("**/index.cfm?r=package-scan",async route=>{
+      assert.deepEqual(Object.keys(route.request().postDataJSON().photos).sort(),["cover","label"]);
+      await route.fulfill({json:{name:"Frozen lasagna",serving:"1 tray",servingGrams:"280",servingsPerPackage:"1",calories:"350",protein:"20",carbs:"40",fat:"10",micronutrients:[{name:"Sodium",amount:570,unit:"mg"}],ingredientText:"Pasta, tomatoes, ricotta."}});
+    });
+    await click("Scan packaged food");
+    const capturePhoto = label=>page.getByLabel(label,{exact:true}).setInputFiles({name:"package.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});
+    await page.getByRole("heading",{name:"Scan the package cover"}).waitFor();
+    assert.equal(await page.getByLabel("Nutrition label",{exact:true}).count(),0);
+    await capturePhoto("Package cover");
+    await page.getByRole("heading",{name:"Scan the nutrition label"}).waitFor();
+    await capturePhoto("Nutrition label");
+    await page.getByRole("heading",{name:"Scan the ingredients"}).waitFor();
+    assert.equal(await page.getByText("Choose existing photo",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("button",{name:"Use nutrition label photo",exact:true}).count(),1);
+    await capturePhoto("Separate ingredients photo");
+    await page.getByRole("heading",{name:"Review your photos"}).waitFor();
+    await click("Retake Separate ingredients photo");
+    await click("Use nutrition label photo");
+    await click("Read package label");
+    await page.getByLabel("Product name").waitFor();
+    assert.equal(await page.getByLabel("Ingredients",{exact:true}).inputValue(),"Pasta, tomatoes, ricotta.");
+    const sodium = page.locator("[data-micro-row]");
+    assert.equal(await sodium.locator("[data-micro-name]").inputValue(),"Sodium");
+    await sodium.locator("[data-micro-amount]").fill("560");
+    await fill("Protein (g)","21");
+    await click("Save packaged food");
+    await page.getByText("Frozen lasagna",{exact:true}).waitFor();
+    await page.reload();
+    await click("View label");
+    await page.getByRole("dialog").locator("summary").filter({hasText:"Vitamins and minerals"}).click();
+    await page.getByRole("dialog").getByText(/Sodium.*560 mg/).waitFor();
+    await page.getByText("Pasta, tomatoes, ricotta.",{exact:true}).waitFor();
+    await page.getByText(/21 g protein.*40 g carbs.*10 g fat/).last().waitFor();
+    await click("Close dialog");
+    await assertLayout(page);
   } finally { await browser.close(); }
 });
 
@@ -968,3 +1338,219 @@ async function assertEventually(predicate) {
     await new Promise(resolve => setTimeout(resolve,100));
   }
 }
+
+test("tapping the home weight graph opens every weigh-in, newest first", async () => {
+  const browser = await chromium.launch({channel});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+    const measurements = Array.from({length:15}, (_,i) => ({
+      id:i+1, measuredOn:"2024-01-"+String(i+1).padStart(2,"0"), weightLb:190-i
+    }));
+    measurements.push({id:16,measuredOn:"2024-01-16",waistIn:32});
+    const state = {account:{id:1,email:"weight@example.test"},settings:{},workouts:[],exercises:[],
+      routines:[],records:[],muscles:[],equipment:[],measurements};
+    await page.route("**/index.cfm?r=state", route => route.fulfill({json:state}));
+    await page.goto(base);
+    const link = page.getByRole("link",{name:"View full weigh-in history"});
+    await link.locator("svg").first().tap();
+    await page.getByRole("heading",{name:"Weight history"}).waitFor();
+    const rows = page.getByRole("table",{name:"Weigh-ins, newest first"}).locator("tbody tr");
+    assert.equal(await rows.count(),15);
+    assert.match(await rows.first().innerText(),/176 lb/);
+    assert.match(await rows.last().innerText(),/190 lb/);
+    assert.equal(await page.locator("[data-chart-point]").count(),15);
+    await assertLayout(page);
+    await page.reload();
+    await page.getByRole("heading",{name:"Weight history"}).waitFor();
+    await page.goBack();
+    await link.waitFor();
+  } finally { await browser.close(); }
+});
+
+test("muscle diagram highlights primary groups by sets in the selected range", async () => {
+  const browser = await chromium.launch({channel});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+    const muscles = [["legs","Legs & glutes"],["chest","Chest"],["back","Back"],["shoulders","Shoulders"],
+      ["biceps","Biceps"],["triceps","Triceps"],["core","Core"]].map(([id,name])=>({id,name}));
+    const past = days => Date.now() - days * 86400000;
+    const state = {account:{id:1,email:"map@example.test"},settings:{},workouts:[],exercises:[],equipment:[],
+      routines:[],records:[],muscles,muscleProgress:[
+        {at:past(10),groups:{legs:{sets:6,volume:0},core:{sets:2,volume:0}}},
+        {at:past(40),groups:{chest:{sets:6,volume:1000}}},
+        {at:past(120),groups:{back:{sets:9,volume:400}}}
+      ]};
+    await page.route("**/index.cfm?r=state",r=>r.fulfill({json:state}));
+    await page.goto(new URL("#progress",base).href);
+    const map = page.locator(".muscle-map");
+    await map.waitFor();
+    assert.equal(await map.locator("svg").count(),2);
+    const heat = id => map.locator('[data-muscle="'+id+'"]').evaluateAll(nodes =>
+      nodes.map(node=>parseFloat(node.style.getPropertyValue("--heat"))));
+    assert.deepEqual(await heat("legs"),[0,0]);
+    assert.equal(await map.locator(".map-leaders").count(),0);
+    await page.getByRole("button",{name:"Last 28 days"}).tap();
+    assert.deepEqual(await heat("legs"),[100,100]);
+    const [core] = await heat("core");
+    assert.ok(core>0 && core<100);
+    assert.match(await map.locator(".map-leaders").innerText(),/Legs & glutes · 6 sets/);
+    await page.getByRole("button",{name:"Last quarter"}).tap();
+    assert.deepEqual(await heat("chest"),[100]);
+    assert.match(await map.locator(".map-leaders").innerText(),/6 sets each/);
+    await page.getByRole("button",{name:"Last year"}).tap();
+    assert.deepEqual(await heat("back"),[100]);
+    assert.match(await map.locator(".map-leaders").innerText(),/Back · 9 sets/);
+    await assertLayout(page);
+    await screenshot(page,"mobile-muscle-map");
+  } finally {await browser.close();}
+});
+
+async function tapBackFromLongDialog(dialog,back) {
+  for (const fraction of [0.5,1]) {
+    const scroll = await dialog.evaluate((el,fraction) => {
+      el.scrollTop = (el.scrollHeight - el.clientHeight) * fraction;
+      return el.scrollTop;
+    },fraction);
+    assert.ok(scroll > 100);
+    assert.ok(await back.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+    }), "Back must be tappable without scrolling the dialog");
+  }
+  await back.tap();
+}
+
+test("muscle taps show exercise set counts for the selected range", async () => {
+  const browser = await chromium.launch({channel});
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+    const past = days => Date.now() - days * 86400000;
+    const state = {account:{id:1,email:"muscles@example.test"},settings:{},workouts:[],exercises:[],equipment:[],
+      routines:[],records:[],muscles:[{id:"chest",name:"Chest"},{id:"back",name:"Back"}],muscleProgress:[
+        {at:past(1),groups:{chest:{sets:5,volume:120,exercises:{
+          2:{name:"Press <bench>",sets:3},3:{name:"Push-up",sets:2}
+        }}}},
+        {at:past(15),groups:{chest:{sets:40,volume:0,exercises:{3:{name:"Push-up",sets:40}}}}}
+      ]};
+    const backExercises = Object.fromEntries(Array.from({length:40},(_,i)=>[i+10,{name:"Row variation "+(i+1),sets:1}]));
+    state.muscleProgress.push({at:past(45),groups:{back:{sets:40,volume:0,exercises:backExercises}}});
+    const push = {name:"Push-up",exerciseId:3,muscle:"chest",measurement:"bodyweight",tracking:"reps",sets:[{reps:10,side:"both",kind:"working"}]};
+    const press = {name:"Press <bench>",exerciseId:2,muscle:"chest",measurement:"per_dumbbell",tracking:"reps",
+      sets:[{weight:15,reps:12,kind:"warmup",side:"both",performedAt:past(1)},
+        {weight:25,reps:8,kind:"working",side:"left"},{weight:25,reps:8,kind:"working",side:"right"}]};
+    const session = (days,title,exercises) => ({id:randomUUID(),status:"completed",finishedAt:past(days),title,exercises});
+    state.workouts = [session(1,"Recent session",[press,push,push]),
+      session(15,"Earlier session",[{...push,sets:Array.from({length:40},()=>push.sets[0])}]),
+      session(1,"Different saved group",[{...push,muscle:"back"}]),
+      {...session(1,"Still training",[push]),status:"active"}];
+    await page.route("**/index.cfm?r=state",r=>r.fulfill({json:state}));
+    await page.goto(new URL("#progress",base).href);
+    const map = page.locator(".muscle-map");
+    await map.locator('[data-muscle="chest"] path').first().tap();
+    const dialog = page.getByRole("dialog");
+    const cells = dialog.locator("tbody td");
+    assert.deepEqual(await cells.allTextContents(),["Press <bench>","3","Push-up","2"]);
+    await dialog.getByRole("button",{name:"Press <bench>"}).tap();
+    assert.deepEqual(await dialog.locator(".exercise-session li b").allTextContents(),
+      ["15 lb each × 12 reps","25 lb each × 8 reps · left","25 lb each × 8 reps · right"]);
+    assert.match(await dialog.locator(".exercise-session li small").first().innerText(),/Warm-up/);
+    await dialog.getByRole("button",{name:"Back to exercise list",exact:true}).tap();
+    await dialog.getByRole("button",{name:"Push-up"}).tap();
+    assert.equal(await dialog.locator(".exercise-session li").count(),2);
+    assert.match(await dialog.locator(".exercise-session li").first().innerText(),/10 reps/);
+    await dialog.getByRole("button",{name:"Close dialog"}).click();
+    await page.getByRole("button",{name:"Last 28 days"}).click();
+    await map.locator('[data-muscle="chest"]').press("Enter");
+    assert.deepEqual(await cells.allTextContents(),["Push-up","42","Press <bench>","3"]);
+    await dialog.getByRole("button",{name:"Push-up"}).tap();
+    assert.equal(await dialog.locator(".exercise-session li").count(),42);
+    const sessions = await dialog.locator(".exercise-session h3").allTextContents();
+    assert.equal(sessions.length,2);
+    assert.match(sessions[0],/Recent session/);
+    assert.match(sessions[1],/Earlier session/);
+    const selectedDates = await dialog.locator("p.muted").innerText();
+    const back = dialog.getByRole("button",{name:"Back to exercise list",exact:true});
+    await tapBackFromLongDialog(dialog,back);
+    await dialog.getByRole("heading",{name:"Chest",exact:true}).waitFor();
+    assert.ok((await dialog.locator("p.muted").innerText()).startsWith(selectedDates));
+    assert.deepEqual(await cells.allTextContents(),["Push-up","42","Press <bench>","3"]);
+    await dialog.getByRole("button",{name:"Push-up",exact:true}).tap();
+    const sessionLink = dialog.getByRole("link",{name:/Recent session/});
+    assert.equal(await sessionLink.getAttribute("href"),"#history/"+state.workouts[0].id);
+    await sessionLink.tap();
+    await page.getByRole("heading",{name:"Recent session",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"Press <bench>",exact:true}).waitFor();
+    assert.equal(await page.getByRole("heading",{name:"Push-up",exact:true}).count(),2);
+    await page.goBack();
+    const earlierDate = dialog.getByRole("link",{name:/Earlier session/});
+    const dateOffset = () => earlierDate.evaluate(link =>
+      link.getBoundingClientRect().top - link.closest("dialog").getBoundingClientRect().top);
+    await dialog.evaluate(el => { el.scrollTop = 120; });
+    const beforeWorkout = await dateOffset();
+    assert.ok(await dialog.evaluate(el => el.scrollTop > 0));
+    await earlierDate.tap();
+    await page.getByRole("heading",{name:"Earlier session",exact:true}).waitFor();
+    await page.clock.setFixedTime(new Date(Date.now()+2*86400000));
+    await page.reload();
+    const returnLink = page.getByRole("link",{name:"Back to set history"});
+    await returnLink.waitFor();
+    for (const fraction of [0.5,1]) {
+      const scroll = await page.evaluate(fraction => {
+        const root = document.scrollingElement;
+        root.scrollTop = (root.scrollHeight - root.clientHeight) * fraction;
+        return root.scrollTop;
+      },fraction);
+      assert.ok(scroll > 100);
+      assert.ok(await returnLink.evaluate(link => {
+        const rect = link.getBoundingClientRect();
+        return link.contains(document.elementFromPoint(rect.left + 24, rect.top + rect.height/2));
+      }), "Return link must stay tappable while the workout scrolls");
+    }
+    await returnLink.tap();
+    await dialog.getByRole("heading",{name:"Push-up",exact:true}).waitFor();
+    assert.ok(Math.abs(await dateOffset() - beforeWorkout) <= 1, "Return to the tapped date at its previous position");
+    assert.ok(await earlierDate.evaluate(link => document.activeElement === link));
+    assert.equal(await dialog.locator("p.muted").innerText(),selectedDates);
+    assert.equal(await dialog.locator(".exercise-session li").count(),42);
+    await sessionLink.tap();
+    await page.getByRole("heading",{name:"Recent session",exact:true}).waitFor();
+    await page.goBack();
+    await dialog.getByRole("heading",{name:"Push-up",exact:true}).waitFor();
+    assert.equal(await dialog.locator(".exercise-session li").count(),42);
+    await page.goBack();
+    await dialog.getByRole("heading",{name:"Chest",exact:true}).waitFor();
+    assert.deepEqual(await cells.allTextContents(),["Push-up","42","Press <bench>","3"]);
+    await page.goBack();
+    await dialog.waitFor({state:"hidden"});
+    assert.equal(await page.getByRole("button",{name:"Last 28 days"}).getAttribute("aria-pressed"),"true");
+    assert.equal(await page.locator(".muscle-range-dates").innerText(),selectedDates);
+    await page.goForward();
+    await dialog.getByRole("heading",{name:"Chest",exact:true}).waitFor();
+    await dialog.getByRole("button",{name:"Back to diagram",exact:true}).tap();
+    await dialog.waitFor({state:"hidden"});
+    await page.waitForFunction(() => Math.abs(window.scrollY - history.state.setHistory.scrollY) <= 1);
+    assert.equal(await page.locator(".muscle-range-dates").innerText(),selectedDates);
+    assert.equal(await page.getByRole("button",{name:"Last 28 days"}).getAttribute("aria-pressed"),"true");
+    await page.goForward();
+    await dialog.getByRole("heading",{name:"Chest",exact:true}).waitFor();
+    await page.goForward();
+    await dialog.getByRole("heading",{name:"Push-up",exact:true}).waitFor();
+    await dialog.press("Escape");
+    await dialog.getByRole("heading",{name:"Chest",exact:true}).waitFor();
+    await dialog.press("Escape");
+    await dialog.waitFor({state:"hidden"});
+    await page.locator(".muscle-table").getByRole("button",{name:"Back",exact:true}).tap();
+    await dialog.getByText("No sets logged for this muscle group in this period.").waitFor();
+    await dialog.getByRole("button",{name:"Back to diagram",exact:true}).tap();
+    const year = page.getByRole("button",{name:"Last year"});
+    await year.tap();
+    const yearDates = await page.locator(".muscle-range-dates").innerText();
+    await map.locator('[data-muscle="back"] path').first().tap();
+    assert.equal(await dialog.locator("tbody tr").count(),40);
+    await tapBackFromLongDialog(dialog,dialog.getByRole("button",{name:"Back to diagram",exact:true}));
+    await dialog.waitFor({state:"hidden"});
+    assert.equal(await year.getAttribute("aria-pressed"),"true");
+    assert.equal(await page.locator(".muscle-range-dates").innerText(),yearDates);
+    await assertLayout(page);
+  } finally {await browser.close();}
+});

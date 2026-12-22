@@ -6,6 +6,7 @@ component {
     variables.routines = new Routines();
     variables.progress = new Progress();
     variables.measurements = new Measurements();
+    variables.nutrition = new Nutrition();
     variables.recovery = new Recovery();
 
     function respond() {
@@ -17,7 +18,7 @@ component {
             var raw = "";
             var data = {};
             var expectedAccount = "";
-            if (listFind("POST,PUT,DELETE",method) || (method=="GET" && listFind("state,mcp-access,favorites",route))) {
+            if (listFind("POST,PUT,DELETE",method) || (method=="GET" && listFind("state,mcp-access,favorites,meal-draft,spoken-capture,food-reference,beverage-reference,packaged-food",route))) {
                 var requestData = getHttpRequestData();
                 expectedAccount = requestData.headers["X-Training-Account"] ?: "";
             }
@@ -28,7 +29,7 @@ component {
                 if (method!="DELETE") {
                     if (!reFindNoCase("^application/json(?:;|$)",cgi.content_type)) variables.input.fail("Send JSON.",415);
                     raw = isBinary(requestData.content) ? charsetEncode(requestData.content,"utf-8") : requestData.content;
-                    if (len(raw)>(route=="restore" ? 25000000 : 750000)) variables.input.fail("Request is too large.",413);
+                    if (len(raw)>(route=="restore" ? 25000000 : route=="spoken-photos" ? 4300000 : listFind("package-scan,packaged-food",route) ? 1000000 : 750000)) variables.input.fail("Request is too large.",413);
                     if (!isJSON(raw)) variables.input.fail("Send valid JSON.");
                     data = variables.input.object(deserializeJSON(raw));
                 }
@@ -87,7 +88,34 @@ component {
             case "POST:routines": return variables.routines.save(userId,data);
             case "DELETE:routines":
                 return variables.routines.remove(userId,variables.input.number(url,"id",1,9007199254740991));
+            case "PUT:openrouter-key": return new OpenRouterKeys().save(userId,data);
+            case "DELETE:openrouter-key": return new OpenRouterKeys().remove(userId);
+            case "GET:meal-draft": return new MealDrafts().getDraft(userId,url);
+            case "POST:meal-draft": return new MealDrafts().createDraft(userId,data);
+            case "PUT:meal-draft": return new MealDrafts().updateDraft(userId,data);
+            case "GET:spoken-capture": return new SpokenMeals().capture(userId,url);
+            case "PUT:spoken-photos": return new SpokenMeals().savePhotos(userId,data);
+            case "POST:spoken-lookup": return new SpokenMeals().lookup(userId,data);
+            case "POST:repeat-spoken-item": return new SpokenMeals().repeatItem(userId,data);
+            case "POST:spoken-log": return new SpokenMeals().log(userId,data);
+            case "POST:discard-meal-draft": return new MealDrafts().discard(userId,data);
+            case "GET:beverage-reference": return new FoodReference().beverages();
+            case "GET:food-reference": return new FoodReference().catalog();
+            case "POST:package-scan": return new PackagedFoods().scan(userId,data);
+            case "POST:packaged-food": return new PackagedFoods().save(userId,data,hash(raw,"SHA-256"));
+            case "GET:packaged-food": return new PackagedFoods().getPackage(userId,url);
+            case "POST:meal-photo": return new MealPhoto().identify(userId,data);
+            case "POST:confirmed-meal": return variables.nutrition.logMeal(userId,data,hash(raw,"SHA-256"));
+            case "POST:nutrition-items": return variables.nutrition.saveItem(userId,data);
+            case "POST:nutrition-entries": return variables.nutrition.logEntry(userId,data);
+            case "DELETE:nutrition-entries": return variables.nutrition.remove(userId,url);
+            case "POST:health-reading": return new HealthReadings().save(userId,data);
+            case "PUT:health-reading": return new HealthReadings().save(userId,data,"edit");
+            case "DELETE:health-reading": return new HealthReadings().remove(userId,url);
+            case "PUT:energy-settings": return new Energy().save(userId,data);
             case "POST:measurements": return variables.measurements.save(userId,data);
+            case "PUT:muscle-soreness": return variables.recovery.flagMuscle(userId,data);
+            case "DELETE:muscle-soreness": return variables.recovery.flagMuscle(userId,url,true);
             case "POST:recovery": return variables.recovery.save(userId,data);
             case "PUT:recovery": return variables.recovery.save(userId,data,"edit");
             case "DELETE:recovery": return variables.recovery.remove(userId,url);
@@ -98,8 +126,11 @@ component {
     }
 
     private function settings(required numeric userId) {
-        var row = queryExecute("SELECT formula,theme,rest_seconds FROM user_settings WHERE user_id=?",[userId]);
-        return {"formula":row.formula[1],"theme":row.theme[1],"restSeconds":val(row.rest_seconds[1])};
+        var row = queryExecute("SELECT formula,theme,rest_seconds,profile_age,DATE_FORMAT(birth_date,'%Y-%m-%d') AS birthday,basal_kcal,activity_level,baseline_activity,bmr_sex FROM user_settings WHERE user_id=?",[userId]);
+        var birthday = row.birthday[1] ?: "";
+        var prefs = {"age":len(birthday) ? variables.recovery.ageFromBirthday(birthday) : (row.profile_age[1] ?: ""),"formula":row.formula[1],"theme":row.theme[1],"restSeconds":val(row.rest_seconds[1]),"basalKcal":val(row.basal_kcal[1] ?: 0),"activityLevel":row.activity_level[1],"baselineActivity":row.baseline_activity[1],"bmrSex":row.bmr_sex[1] ?: ""};
+        if (len(birthday)) prefs["birthday"]=birthday;
+        return prefs;
     }
 
     private function state(required numeric userId) {
@@ -112,13 +143,18 @@ component {
             var history = variables.workouts.listWorkouts(userId,preferences.formula);
             var exerciseSeries = variables.progress.series(history);
             var exercises = variables.catalog.exercises(userId,equipment);
-            output = {"account":{"id":userId,"email":account.email[1]},"settings":preferences,
+            var latest = {};
+            var muscleProgress = variables.progress.muscleSummary(history,latest);
+            var measurements = variables.measurements.listEntries(userId);
+            output = {"energy":new Energy().estimate(preferences,measurements,history),"account":{"id":userId,"email":account.email[1]},"settings":preferences,
                 "equipment":equipment,"types":reference.types,"muscles":reference.muscles,
                 "exercises":exercises,"recommendations":new Recommendations().forAccount(exercises,equipment,history),
                 "workouts":history,"progress":exerciseSeries,"progression":variables.progress.progression(exerciseSeries),
                 "routines":variables.routines.listRoutines(userId),"favoriteIds":variables.catalog.favoriteIds(userId),
-                "muscleProgress":variables.progress.muscleSummary(history),
-                "measurements":variables.measurements.listEntries(userId),
+                "muscleProgress":muscleProgress,"lastMuscleSessions":latest,"recoveryRotation":variables.recovery.rotation(latest,preferences),
+                "muscleSoreness":variables.recovery.flags(userId),
+                "nutrition":variables.nutrition.forAccount(userId),
+                "measurements":measurements,"healthReadings":new HealthReadings().listEntries(userId),
                 "recovery":variables.recovery.listEntries(userId),
                 "records":variables.workouts.listRecords(userId)};
         }
@@ -130,6 +166,7 @@ component {
         var theme = variables.input.choice(data,"theme","system,light,dark");
         transaction {
             queryExecute("SELECT id FROM users WHERE id=? FOR UPDATE",[userId]);
+            variables.recovery.saveProfileBirthday(userId,data);
             var current = settings(userId);
             var restSeconds = variables.input.number(data,"restSeconds",0,3600,current.restSeconds);
             queryExecute("UPDATE user_settings SET formula=?,theme=?,rest_seconds=? WHERE user_id=?",[formula,theme,restSeconds,userId]);

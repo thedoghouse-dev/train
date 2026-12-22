@@ -30,6 +30,7 @@ component {
             var quantity = inventory[item.type] ?: 0;
             if (item.type == "dumbbell") quantity += inventory["adjustable-dumbbell"] ?: 0;
             if (item.type == "bench") quantity += inventory["adjustable-bench"] ?: 0;
+            if (item.type == "bench" || item.type == "adjustable-bench") quantity += inventory["decline-bench"] ?: 0;
             if (quantity < item.quantity) return false;
         }
         return true;

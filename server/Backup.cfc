@@ -109,9 +109,23 @@ component {
                 measurements.save(userId,item);
                 counts.measurements++;
             }
+            if (structKeyExists(prefs,"activityLevel")) {
+                var energyPrefs={"activityLevel":prefs.activityLevel,"baselineActivity":prefs.baselineActivity ?: "easy","basalKcal":val(prefs.basalKcal ?: 0) ? prefs.basalKcal : ""};
+                if (structKeyExists(prefs,"bmrSex")) energyPrefs["bmrSex"]=prefs.bmrSex;
+                new Energy().save(userId,energyPrefs);
+            }
             queryExecute("UPDATE user_settings SET formula=?,theme=?,rest_seconds=? WHERE user_id=?",[formula,theme,seconds,userId]);
+            recovery.saveProfileBirthday(userId,prefs);
+            for (var flag in input.items(data,"muscleSoreness",100000))
+                recovery.flagMuscle(userId,input.object(flag));
             for (var item in recoveryEntries) {
                 if (recovery.save(userId,input.object(item),"restore")) counts.recovery++;
+            }
+            if (structKeyExists(data,"healthReadings")) {
+                counts["healthReadings"]=0;
+                for (var item in input.items(data,"healthReadings",100000)) {
+                    if (new HealthReadings().save(userId,input.object(item),"restore")) counts.healthReadings++;
+                }
             }
             workouts.updateRecords(userId,formula);
         }

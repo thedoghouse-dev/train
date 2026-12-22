@@ -1,5 +1,5 @@
 component {
-    function muscleSummary(required array workouts) {
+    function muscleSummary(required array workouts, struct latest={}) {
         var output = [];
         for (var workout in workouts) {
             if (workout.status != "completed") continue;
@@ -7,11 +7,25 @@ component {
             for (var exercise in workout.exercises) {
                 if (!arrayLen(exercise.sets)) continue;
                 if (!structKeyExists(groups,exercise.muscle)) {
-                    groups[exercise.muscle] = {"sets":0,"volume":0};
+                    groups[exercise.muscle] = {"sets":0,"workingSets":0,"volume":0,"exercises":{}};
                 }
                 var group = groups[exercise.muscle];
-                group.sets += arrayLen(exercise.sets);
-                for (var set in exercise.sets) group.volume += set.volume;
+                if (!structKeyExists(group.exercises,exercise.exerciseId)) {
+                    group.exercises[exercise.exerciseId] = {"name":exercise.name,"sets":0};
+                }
+                var setCount = arrayLen(exercise.sets);
+                group.exercises[exercise.exerciseId].sets += setCount;
+                group.sets += setCount;
+                for (var set in exercise.sets) {
+                    group.volume += set.volume;
+                    if (set.kind == "working") group.workingSets++;
+                }
+            }
+            for (var muscle in groups) {
+                var working = groups[muscle].workingSets;
+                if (working && (!structKeyExists(latest,muscle) || workout.finishedAt > latest[muscle].at))
+                    latest[muscle] = {"at":workout.finishedAt,"sets":working};
+                structDelete(groups[muscle],"workingSets");
             }
             if (!structIsEmpty(groups)) arrayAppend(output,{"at":workout.finishedAt,"groups":groups});
         }

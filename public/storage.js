@@ -58,18 +58,20 @@ export class ApiError extends Error {
 }
 
 export async function api(resource, method = "GET", body, accountId) {
-  const [route, query] = resource.split("&", 2);
-  const suffix = query ? "&" + query : "";
+  const [route, ...query] = resource.split("&");
+  const suffix = query.length ? "&" + query.join("&") : "";
   const options = {
     method,
     cache: "no-store",
     headers: { "X-Training-Client": "1" },
-    signal: AbortSignal.timeout(route === "restore" ? 120000 : 12000)
+    signal: AbortSignal.timeout(route === "restore" ? 120000 : route === "spoken-lookup" ? 65000 : ["meal-photo","package-scan","spoken-photos"].includes(route) ? 45000 : 12000)
   };
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
+  options.headers["X-Training-UTC-Offset"] = String(-new Date().getTimezoneOffset());
+  if (route === "state") options.headers["X-Training-Time-Zone"] = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (accountId !== undefined) options.headers["X-Training-Account"] = String(accountId);
   let response;
   try {

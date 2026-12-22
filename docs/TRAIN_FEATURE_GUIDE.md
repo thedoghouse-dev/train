@@ -1,5 +1,11 @@
 # Train — a field guide for another strength-training app
 
+## Nutrition diary
+
+Open **Nutrition** and choose **Log macros** to enter a meal's protein, carbohydrate, and fat in grams. The diary starts on the local date. Change **Diary date** to review another day or log a missed meal.
+
+Use **Add food** to save a label's serving size and macros. **Create recipe** combines servings of those foods and divides their totals by the number of portions the batch makes. Choose **Log** beside a food or recipe and enter the quantity eaten, including fractional servings. The diary keeps the macros recorded for that meal. To correct an entry, delete it and log the corrected amount.
+
 Train is a mobile-first, installable web app for someone training with their own equipment. It helps the lifter answer four questions: What can I do with the gear I have? What should I do today? What did I actually lift? What should I try next time? This guide describes the project as of December 1, 2026. All examples are illustrative.
 
 ## A workout from start to finish
@@ -10,8 +16,8 @@ Imagine someone with two 25 lb dumbbells and a flat bench, the starter inventory
 
 | Area | What the lifter can do |
 | --- | --- |
-| Home | Resume a session, review today's logged exercise blocks, choose a movement or swap a suggestion. See weekly and monthly workout counts, weekly volume, a monthly consistency calendar, muscles trained this week, recent activity, records, exercise performance and enabled equipment. |
-| Exercise library | Browse 39 shared exercises plus personal exercises. Search and combine training-group, muscle and equipment filters. Training groups include Push, Pull, Upper body, Legs and Core. Star favorites, hide movements, or open an exercise for its recent performance, targets, chart and form guides. Bundled exercise photos are available offline. Guide links identify the publisher and prioritize a matching ExRx guide where available. |
+| Exercise → Today (home screen) | Resume a session, review today's logged exercise blocks, choose a movement or swap a suggestion. See weekly and monthly workout counts, weekly volume, a monthly consistency calendar, muscles trained this week, recent activity, records, exercise performance and enabled equipment. |
+| Exercise library | Browse 40 shared exercises plus personal exercises. Search and combine training-group, muscle and equipment filters. Training groups include Push, Pull, Upper body, Legs and Core. Star favorites, hide movements, or open an exercise for its recent performance, targets, chart and form guides. Bundled exercise photos are available offline. Guide links identify the publisher and prioritize a matching ExRx guide where available. |
 | Equipment | Add, edit, enable, disable or remove inventory by type, label, quantity and weight. Compatibility takes required quantities and substitutions into account. An adjustable bench can satisfy a flat-bench requirement. Adding one also makes incline dumbbell press available. |
 | Custom exercises | Define a personal movement with its tracking and load conventions, muscle and equipment requirements. A custom guide URL can point directly to the form demonstration the lifter prefers. |
 | Routines | Build named, categorized templates with ordered exercises. Reorder or substitute movements and specify set count, rep range, load, rest, target reps in reserve and notes. Assign one routine to multiple weekdays. Assigning a day to a different routine transfers just that day. |
@@ -35,9 +41,9 @@ Imagine someone with two 25 lb dumbbells and a flat bench, the starter inventory
 | Workout history | Session details, exercise order, raw sets, load, side, effort, tempo and available set times. Pending local completions are labeled while waiting to sync. |
 | Personal records | Heaviest working weight, most reps at a particular weight, highest set and session volume, longest duration, estimated one-rep maximum (1RM) and actual tested maximum where applicable. Records retain the workout where they were achieved. |
 | Exercise charts | Date-filtered series from completed working sets. Depending on the movement, inspect weight, reps at a selected weight, volume, duration, distance, or estimated and tested maxima. Side and equipment setup distinguish comparable series. |
-| Muscle groups | Sessions, sets and external volume by the exercise's saved primary muscle, grouped into local Monday–Sunday weeks. Warm-ups count here. An unweighted set still counts toward training frequency. |
+| Muscle groups | Sessions, sets and external volume by the exercise's saved primary muscle, over the last 7, 28, 90 or 365 local calendar days. Warm-ups count here. An unweighted set still counts toward training frequency. |
 | Body measurements | One editable entry per calendar date, with any combination of body weight in pounds and waist, chest, left/right arm or left/right thigh in inches. Browse history, select a measurement and date range, and see the change from the first to last value. |
-| Recovery | One check-in per calendar date. Enter any combination of sleep, energy (1–5), soreness (0–5) and notes. Edit or delete entries and chart individual measures over a selected period. |
+| Recovery | See the last completed session and working sets per primary muscle. Tap the soreness button to flag or clear a muscle for today. Enter your birthday once in Settings. Train calculates your current age when it loads your profile and uses it for recovery suggestions. Home sets aside exercises involving a primary or secondary muscle flagged sore today. It also favors other primary groups for 48 hours after a completed working-set session, or 72 hours from age 65. These are exercise rotation preferences. Saved routines remain available and show alternatives when all scheduled choices are set aside. The optional journal accepts one check-in per calendar date. Enter any combination of sleep, energy (1–5), soreness (0–5) and notes. Edit or delete entries and chart individual measures over a selected period. |
 
 **Strength estimates.** The lifter chooses Epley, Brzycki, Lombardi or O'Conner. Eligible ordinary weighted working sets produce estimates in the recorded weight convention. Estimates above ten reps carry a low-confidence flag, and each formula has a supported rep limit. A tested single supplies a distinct actual maximum. For a dumbbell press, this preserves the meaning of a per-dumbbell strength estimate even though training volume uses both dumbbells.
 
@@ -64,3 +70,5 @@ Imagine someone with two 25 lb dumbbells and a flat bench, the starter inventory
 | Treat offline completion as a real workflow | A lifter may finish several sessions before the phone gets a reliable connection. | Finish two workouts offline, interrupt the first upload after the server saves it, then reconnect. Both sessions should arrive once. |
 
 The reference implementation uses a browser app in `public/`, a versioned JSON API in CFML on Lucee in `server/`, and MariaDB with numbered migrations in `db/`. The server owns workout calculations, validates ownership and uses parameterized database inputs. Browser and API tests exercise the user workflows against a running app. Another project can reuse the behaviors and checks above with its own stack.
+
+Nutrition → Today’s calories shows resting burn, daily activity above rest, and logged exercise. Add those three rows to get the estimated full-day total. Counted workout time is excluded from everyday activity. Select **Logged exercise today** to see the time and calories attributed to each completed workout. Overlapping minutes count once. Under **Adjust estimate**, choose your non-workout activity and the sex used in the BMR equation. Height and weight are under Body measurements.

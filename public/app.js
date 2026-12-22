@@ -5,7 +5,8 @@ import * as views from "./views.js";
 import { makeBackup, downloadBackup } from "./backup.js";
 import { chartView } from "./charts.js";
 import * as routines from "./routines.js";
-import { measurementForm, measurementTrend, measurementView } from "./measurements.js";
+import { diaryCalendar, spokenGallery, setupSpokenPhotos, spokenMealForm, setupSpeech, beverageForm, setupBeverage, setBeverageReference, mealTimeField, microRow, readMicroRows, microDetails, guidePackageCapture, packageReview, packagePictures, exerciseBurn, energyCards, setReference, reviewRow, reviewForm, updateReview, mealImage, ingredientRow, nutritionForm, nutritionView } from "./nutrition.js";
+import { localToday, healthForm, measurementForm, measurementTrend, measurementView, weightHistoryView } from "./measurements.js";
 import { recoveryForm, recoveryTrend, recoveryView } from "./recovery.js";
 
 const root = document.querySelector("#app");
@@ -83,7 +84,7 @@ let noticeTimer;
 let logoutPending = false;
 const filters = { query: "", muscle: "", group: "", availability: "all" };
 const chartSelections = new Map();
-let muscleWeekOffset = 0;
+let muscleDays = 7;
 let measurementSelection = { range: "90" };
 const recoverySelection = { range: "90" };
 const logRevisions = { favoriteIds: 0, measurements: 0, recovery: 0 };
@@ -92,7 +93,8 @@ const draftKey = () => "draft:" + state.account.id;
 const stateKey = id => "workspace:" + id;
 function route() {
   const [name, id] = location.hash.slice(1).split("/");
-  const valid = ["home", "workout", "routines", "exercises", "exercise", "progress", "measurements", "recovery", "history", "sync", "settings"];
+  if (name === "home" && id === "exercise-burn") return ["nutrition", id];
+  const valid = ["home", "workout", "routines", "exercises", "exercise", "progress", "measurements", "nutrition", "recovery", "history", "sync", "settings"];
   return [valid.includes(name) ? name : "home", id];
 }
 
@@ -138,7 +140,7 @@ function localHistory() {
   return [...pending, ...state.workouts.filter(workout => !ids.has(workout.id))];
 }
 
-let homeRollover;
+let dayRollover;
 let swapPreferences;
 function todaysSwaps() {
   const key = "lift-log-swaps:" + state.account.id;
@@ -155,7 +157,7 @@ function todaysSwaps() {
 }
 
 function render() {
-  clearTimeout(homeRollover);
+  clearTimeout(dayRollover);
   scheduleRestBeep();
   applyTheme();
   if (!state) {
@@ -164,27 +166,64 @@ function render() {
   }
   if (route()[0] === "workout" && !draft) history.replaceState(null, "", "#routines");
   const [name, id] = route();
-  if (name === "home") {
+  const saved = history.state?.setHistory;
+  const origin = saved?.accountId === state.account.id ? saved : null;
+  if (name === "progress" && origin) muscleDays = origin.days;
+  if (name === "home" || isEnergyPage()) {
     const midnight = new Date();
     midnight.setHours(24, 0, 0, 0);
-    homeRollover = setTimeout(render, Math.max(0, midnight.getTime() - Date.now()));
+    dayRollover = setTimeout(render, Math.max(0, midnight.getTime() - Date.now()));
   }
   const pages = {
     home: () => views.home(state, draft, localHistory(), todaysSwaps().choices, routines.favoriteKeys(state)),
     workout: () => views.workoutView({ ...state, workouts: localHistory() }, draft, editors, blocked, editOnly, routines.targetText, rest),
     exercises: () => views.exercisesView(state, filters),
     exercise: () => views.exerciseView(state, id, exerciseChart(id)),
-    routines: () => routines.routinesView(state),
-    progress: () => views.progress({ ...state, workouts: localHistory() }, muscleWeekOffset),
-    measurements: () => measurementView(state.measurements || [], measurementSelection),
-    recovery: () => recoveryView(state.recovery || [], recoverySelection),
-    history: () => views.history({ ...state, workouts: localHistory() }, id, draft),
+    routines: () => routines.routinesView(state, id),
+    progress: () => views.progress({ ...state, workouts: localHistory() }, muscleDays, origin ? new Date(origin.end) : undefined),
+    nutrition: () => id === "energy" ? energyCards(state.nutrition, state.energy)
+      : id === "exercise-burn" ? exerciseBurn(state.energy) : nutritionView(state.nutrition, id),
+    measurements: () => id === "weight" ? weightHistoryView(state.measurements || []) : measurementView(state.measurements || [], measurementSelection, state.healthReadings || []),
+    recovery: () => recoveryView(state, recoverySelection),
+    history: () => views.history({ ...state, workouts: localHistory() }, id, draft, origin?.workout === id),
     sync: () => views.syncQueue(outbox, syncIssue, offline, syncing),
     settings: () => views.settings(state, Boolean(installPrompt), alertLabel(state.account.id))
   };
+  const pendingUndos = root.querySelector("[data-home-removals]");
   const openBlocks = new Set([...root.querySelectorAll("[data-block-key][open]")].map(el => el.dataset.blockKey));
   root.innerHTML = views.layout({ state, route: name, draft, syncing: syncing || dirty || Boolean(transport), offline,
     blocked, page: pages[name](), canInstall: Boolean(installPrompt) });
+  if (pendingUndos?.dataset.homeRemovals === String(state.account.id)) {
+    const notices = root.querySelector("[data-home-removals]");
+    if (notices && pendingUndos.childElementCount) {
+      const favorites = routines.favoriteKeys(state);
+      for (const notice of Array.from(pendingUndos.children)) {
+        if (!favorites.has(notice.querySelector("button").dataset.id)) notices.append(notice);
+      }
+    }
+  }
+  if (name === "progress" && origin?.muscle) {
+    const details = document.getElementById("muscle-details-" + origin.muscle);
+    if (details) {
+      const exercise = origin.exercise && details.content.querySelector(`[data-id="${CSS.escape(origin.exercise)}"]`);
+      if (exercise) showSetHistory(exercise, details);
+      else openDialog(views.h(details.dataset.title), details.innerHTML);
+      const dialog = root.querySelector("dialog");
+      if (origin.workout) {
+        const dateLink = dialog.querySelector(`[data-workout="${CSS.escape(origin.workout)}"]`);
+        if (dateLink && Number.isFinite(origin.dateOffset)) {
+          dateLink.focus({preventScroll:true});
+          const navHeight = dialog.querySelector(".muscle-dialog-nav").offsetHeight;
+          const offset = Math.max(navHeight, Math.min(origin.dateOffset, dialog.clientHeight - dateLink.offsetHeight));
+          dialog.scrollTop += dateLink.getBoundingClientRect().top - dialog.getBoundingClientRect().top - offset;
+        } else dateLink?.focus();
+      } else if (origin.focusExercise) dialog.querySelector(`[data-id="${CSS.escape(origin.focusExercise)}"]`)?.focus();
+      if (origin.depth) {
+        dialog.dataset.muscleDepth = origin.depth;
+        dialog.addEventListener("cancel", event => { event.preventDefault(); history.back(); });
+      } else dialog.addEventListener("close", clearSetHistoryOrigin, {once:true});
+    }
+  }
   for (const el of root.querySelectorAll("[data-block-key]")) el.open = openBlocks.has(el.dataset.blockKey);
   status();
   updateRest();
@@ -255,9 +294,10 @@ function syncFavorites() {
     await cacheState();
     if (state?.account.id !== account) return;
     const after = routines.favoriteKeys(state);
-    if (route()[0] === "routines") paintFavorites();
-    else if (route()[0] === "home" && !root.querySelector("dialog") &&
-      (before.size !== after.size || [...before].some(key => !after.has(key)))) render();
+    const [page, detail] = route();
+    const changed = before.size !== after.size || [...before].some(key => !after.has(key));
+    if (page === "routines" && detail) paintFavorites();
+    else if (changed && (page === "routines" || page === "home") && !root.querySelector("dialog")) render();
   }
   favoriteSync = favoriteSync.catch(() => {}).then(() => navigator.locks
     ? navigator.locks.request("lift-log-favorites:" + account, sync) : sync());
@@ -344,6 +384,7 @@ async function applyLogChange(log, key, id, entry) {
   state[log] = entries;
   logRevisions[log]++;
   await cacheState();
+  if (log === "measurements") await refresh();
   if (route()[0] === log) render();
 }
 
@@ -469,6 +510,14 @@ async function flush() {
   }
 }
 
+function clearSetHistoryOrigin() {
+  if (route()[0] === "progress" && history.state?.setHistory) history.replaceState(null, "");
+}
+
+function showSetHistory(exercise, details) {
+  openDialog(views.h(exercise.textContent), views.muscleExerciseSets(state, exercise.dataset.id, exercise.dataset.group, details.dataset));
+}
+
 function openDialog(title, body) {
   root.querySelector("dialog")?.remove();
   const dialog = document.createElement("dialog");
@@ -557,7 +606,7 @@ async function logout() {
     outbox = [];
     blocked = syncIssue = undefined;
     chartSelections.clear();
-    muscleWeekOffset = 0;
+    muscleDays = 7;
     measurementSelection = { range: "90" };
     editors = {};
     register = false;
@@ -675,7 +724,7 @@ async function signInForSync() {
   editors = {};
   dirty = editOnly = register = false;
   chartSelections.clear();
-  muscleWeekOffset = 0;
+  muscleDays = 7;
   measurementSelection = { range: "90" };
   authError = "Sign in to the original account to sync your saved workouts.";
   render();
@@ -709,17 +758,85 @@ async function checkBackupReady() {
     throw new Error("Finish syncing your workout changes before exporting or restoring.");
 }
 
+let beverageRequest;
+function beverageCatalog(account) {
+  beverageRequest ||= api("beverage-reference","GET",undefined,account).then(setBeverageReference).catch(error=>{
+    beverageRequest = undefined;
+    throw error;
+  });
+  return beverageRequest;
+}
+
+let referenceRequest;
+function showSpokenMeal(draft,day,startNow=false) {
+  openDialog("Speak a meal",spokenMealForm(draft,day));
+  const form=root.querySelector('[data-form="spoken-meal"]');
+  form.spokenDraft=draft;
+  setupSpokenPhotos(form,draft?.photos);
+  form.addEventListener("input",event=>{
+    if (event.target.matches("[data-photo-kind]")) return;
+    const log=form.querySelector('[value="log"]');
+    if (log) log.disabled=true;
+  });
+  setupSpeech(form,startNow);
+}
+
+async function showMealReview(account, draft, day) {
+  if (draft?.details.transcript) { showSpokenMeal(draft,draft.loggedOn); return; }
+  referenceRequest ||= api("food-reference","GET",undefined,account).then(setReference).catch(error=>{
+    referenceRequest = undefined;
+    throw error;
+  });
+  await Promise.all([referenceRequest,beverageCatalog(account)]);
+  if (state?.account.id!==account) return;
+  openDialog(draft ? "Review meal draft" : "Review measured meal",reviewForm(state.nutrition.items,draft?.details.labels || [],draft?.loggedOn || day,draft,state.nutrition.photoEnabled));
+  const form = root.querySelector('[data-form="confirmed-meal"]');
+  form.mealDraft = draft;
+  updateReview(form,form,state.nutrition.items);
+}
+
+function draftChanges(form) {
+  const draft = form.mealDraft;
+  const rows = [...form.querySelectorAll("[data-meal-row]")].map(row=>({
+    label:row.querySelector("legend").textContent, query:row.querySelector('[name="query"]').value,
+    match:row.querySelector('[name="itemId"]').value, unit:row.querySelector('[name="unit"]').value,
+    amount:row.querySelector('[name="amount"]').value
+  }));
+  return {id:draft.id,revision:draft.revision,loggedOn:form.elements.loggedOn.value,eatenAt:form.elements.eatenAt.value,details:{...draft.details,rows}};
+}
+
+async function estimateDraft(account,draft) {
+  const result = await api("meal-photo","POST",{image:draft.image},account);
+  const details = {...draft.details, labels:result.foods,estimate:result.estimate || {}};
+  const saved = await api("meal-draft","PUT",{id:draft.id,revision:draft.revision,loggedOn:draft.loggedOn,details},account);
+  return {...draft,details,revision:saved.revision};
+}
+
 async function action(target) {
   if (finalizing) return;
   const name = target.dataset.action;
   const id = target.dataset.id;
   const [page] = route();
   switch (name) {
+    case "recent-workouts": {
+      const earlier = document.getElementById(target.getAttribute("aria-controls"));
+      earlier.hidden = !earlier.hidden;
+      target.setAttribute("aria-expanded", String(!earlier.hidden));
+      target.textContent = earlier.hidden ? "See more" : "See less";
+      break;
+    }
     case "phone-alerts":
       target.disabled = true;
       try { toast(await toggleAlerts(state.account.id)); }
       finally { render(); }
       break;
+    case "remove-openrouter-key": {
+      if (!confirm("Remove your saved OpenRouter key from Train?")) break;
+      const accountId = state.account.id;
+      await api("openrouter-key","DELETE",undefined,accountId);
+      if (state?.account.id === accountId) { await refresh(); render(); toast("OpenRouter key removed."); }
+      break;
+    }
     case "mcp-access": {
       const accountId = state.account.id;
       const access = await api("mcp-access", "GET", undefined, accountId);
@@ -767,13 +884,39 @@ async function action(target) {
         Your saved preferences and hidden exercises will also be applied.</p>
         <button class="primary" type="submit">Restore backup</button></form>`);
       break;
-    case "muscle-week-prev":
-    case "muscle-week-next":
-    case "muscle-week-current":
-      muscleWeekOffset = name === "muscle-week-current" ? 0 : Math.min(0, muscleWeekOffset + (name === "muscle-week-prev" ? -1 : 1));
-      render();
-      root.querySelector("[data-muscle-week-date]")?.focus({ preventScroll: true });
+    case "muscle-exercises": {
+      if (target.dataset.returnExercise && history.state?.setHistory?.depth === 2) {
+        history.back();
+        break;
+      }
+      const details = document.getElementById("muscle-details-" + id);
+      if (details) {
+        const diagram = {accountId:state.account.id, days:muscleDays, end:Number(details.dataset.end), scrollY:window.scrollY};
+        history.replaceState({setHistory:diagram}, "", "#progress");
+        history.pushState({setHistory:{...diagram, muscle:id, depth:1}}, "", "#progress/muscle/" + encodeURIComponent(id));
+        render();
+      }
       break;
+    }
+    case "muscle-exercise-sets": {
+      const group = target.dataset.group;
+      const details = document.getElementById("muscle-details-" + group);
+      if (details) {
+        const list = {...history.state.setHistory, focusExercise:id};
+        history.replaceState({setHistory:list}, "");
+        history.pushState({setHistory:{...list, exercise:id, depth:2}}, "", location.hash + "/" + encodeURIComponent(id));
+        render();
+      }
+      break;
+    }
+    case "muscle-range": {
+      clearSetHistoryOrigin();
+      muscleDays = Number(target.dataset.days);
+      const summary = root.querySelector("#muscle-summary");
+      summary.innerHTML = views.muscleGroups(state, muscleDays);
+      summary.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+      break;
+    }
     case "auth-mode": register = !register; authError = ""; render(); break;
     case "retry-auth": await init(); break;
     case "start": start(); break;
@@ -853,6 +996,10 @@ async function action(target) {
         <button class="primary" type="submit">Save time</button></form>`);
       break;
     }
+    case "all-home-favorites":
+      openDialog("All favorites", `<div data-favorite-removals></div>
+        <div data-favorites-list>${views.homeFavorites(state, routines.favoriteKeys(state))}</div>`);
+      break;
     case "swap-choice": {
       const card = target.closest(".suggestion-card");
       openDialog("Swap " + views.h(card.querySelector("b").textContent), card.querySelector("template").innerHTML);
@@ -932,10 +1079,35 @@ async function action(target) {
     case "equipment-form":
       openDialog(id ? "Edit equipment" : "Add equipment", views.equipmentForm(state, state.equipment.find(item => item.id === Number(id))));
       break;
+    case "undo-unstar":
     case "routine-favorite": {
-      const starred = target.getAttribute("aria-pressed") !== "true";
+      const restoring = name === "undo-unstar";
+      const starred = restoring || target.getAttribute("aria-pressed") !== "true";
       routines.queueFavorite(state.account.id, Number(id.slice(9)), starred);
       paintFavorites();
+      const dialog = target.closest("dialog");
+      const list = dialog?.querySelector("[data-favorites-list]");
+      const homeNotices = root.querySelector("[data-home-removals]");
+      const notices = list ? dialog.querySelector("[data-favorite-removals]") : homeNotices;
+      const selector = `[data-id="${CSS.escape(id)}"]`;
+      if (starred) {
+        for (const button of root.querySelectorAll(`[data-action="undo-unstar"]${selector}`)) {
+          button.closest(".favorite-removal").remove();
+        }
+      } else if (notices) {
+        const label = target.closest(".home-favorite-row, .suggestion-card").querySelector("b").textContent;
+        notices.insertAdjacentHTML("afterbegin", `<div class="favorite-removal">
+          <span>${views.h(label)} removed from favorites.</span>
+          <button type="button" class="text-button" data-action="undo-unstar" data-id="${views.h(id)}"
+            aria-label="Undo removal of ${views.h(label)}">Undo</button></div>`);
+        notices.querySelector("button").focus();
+      }
+      if (list) list.innerHTML = views.homeFavorites(state, routines.favoriteKeys(state));
+      if (restoring) {
+        const focusTarget = (list || root).querySelector(`[data-action="routine-favorite"]${selector}`)
+          || root.querySelector('[data-action="all-home-favorites"]');
+        focusTarget?.focus();
+      }
       if (!navigator.onLine) toast("Favorite saved on this device. It will sync when online.");
       else await syncFavorites().catch(() => toast("Favorite saved on this device. Waiting to sync."));
       break;
@@ -962,14 +1134,180 @@ async function action(target) {
       openDialog(id ? "Edit routine" : "New routine", routines.routineForm(state,
         state.routines?.find(item => item.id === Number(id))));
       break;
+    case "muscle-soreness": {
+      if (!navigator.onLine) { toast("Reconnect to update soreness."); break; }
+      const accountId = state.account.id;
+      const loggedOn = localToday();
+      const clearing = target.getAttribute("aria-pressed") === "true";
+      target.disabled = true;
+      try {
+        if (clearing) await api("muscle-soreness&" + new URLSearchParams({ muscle:id, loggedOn }), "DELETE", undefined, accountId);
+        else await api("muscle-soreness", "PUT", { muscle:id, loggedOn }, accountId);
+        if (state?.account.id === accountId) {
+          await refresh();
+          render();
+        }
+      } finally { target.disabled = false; }
+      break;
+    }
     case "recovery-form": {
       const entry = state.recovery?.find(item => item.loggedOn === id);
       if (!id || entry) openDialog(entry ? "Edit recovery" : "Log recovery", recoveryForm(entry));
       break;
     }
+    case "add-micro":
+      target.form.querySelector("[data-micro-rows]").insertAdjacentHTML("beforeend",microRow(state.nutrition.micronutrientCatalog));
+      break;
+    case "remove-micro":
+      target.closest("[data-micro-row]").remove();
+      break;
+    case "package-capture":
+      openDialog("Scan packaged food", '<form data-form="package-capture"></form>');
+      guidePackageCapture(root.querySelector('[data-form="package-capture"]'),state.nutrition.photoEnabled);
+      break;
+    case "package-details": {
+      const account = state.account.id;
+      const item = state.nutrition.items.find(item=>item.id===Number(id));
+      const pkg = await api("packaged-food&id="+encodeURIComponent(id),"GET",undefined,account);
+      if (state?.account.id===account && item) openDialog(views.h(item.name),
+        `<p>Per ${views.h(item.serving)} · ${views.number(item.protein)} g protein · ${views.number(item.carbs)} g carbs · ${views.number(item.fat)} g fat</p>
+        ${pkg.calories!=="" ? `<p>${views.h(pkg.calories)} kcal per serving</p>` : ""}
+        ${pkg.servingsPerPackage ? `<p>${views.h(pkg.servingsPerPackage)} servings per package</p>` : ""}
+        ${microDetails(item.micronutrients)}${pkg.ingredientText ? `<h3>Ingredients</h3><p>${views.h(pkg.ingredientText)}</p>` : ""}${packagePictures(pkg.photos)}`);
+      break;
+    }
+    case "beverage": {
+      const account = state.account.id;
+      const day = root.querySelector("[data-nutrition-day]").value;
+      const saved = state.nutrition.items.find(i=>i.id===Number(id) && i.beverageId);
+      const catalog = await beverageCatalog(account);
+      if (state?.account.id!==account || route()[0]!=="nutrition") break;
+      openDialog("Log beverage",beverageForm(day,state.nutrition.photoEnabled,saved));
+      setupBeverage(root.querySelector('[data-form="beverage"]'),catalog,saved);
+      break;
+    }
+    case "diary-calendar": {
+      const day=target.value;
+      openDialog("Nutrition calendar",`<div data-calendar-month>${diaryCalendar(day.slice(0,7),day,state.nutrition?.days || {})}</div>
+        <label class="field">Jump to date<input type="date" data-diary-jump value="${day}"></label>`);
+      root.querySelector('.diary-cell[aria-current="date"]')?.focus();
+      break;
+    }
+    case "diary-month": {
+      const holder=target.closest("[data-calendar-month]");
+      const day=root.querySelector("[data-nutrition-day]").value;
+      const direction=target.getAttribute("aria-label");
+      holder.innerHTML=diaryCalendar(id,day,state.nutrition?.days || {});
+      holder.querySelector(`[aria-label="${direction}"]`)?.focus();
+      break;
+    }
+    case "select-diary-day":
+      target.closest("dialog").close();
+      goto("nutrition/"+id);
+      break;
+    case "repeat-spoken-item": {
+      const account=state.account.id;
+      const loggedOn=root.querySelector("[data-nutrition-day]").value;
+      target.disabled=true;
+      try {
+        await api("repeat-spoken-item","POST",{entryId:Number(id),loggedOn},account);
+        if (state?.account.id===account) { await refresh(); render(); toast("Logged for "+loggedOn+"."); }
+      } finally { target.disabled=false; }
+      break;
+    }
+    case "spoken-capture": {
+      const account=state.account.id;
+      const note=await api("spoken-capture&id="+encodeURIComponent(id),"GET",undefined,account);
+      if (state?.account.id===account) openDialog("Meal note",`<p>${views.h(note.transcript)}</p><div data-spoken-gallery>${spokenGallery(note.photos)}</div>`);
+      break;
+    }
+    case "spoken-meal":
+      showSpokenMeal(null,root.querySelector("[data-nutrition-day]")?.value || localToday(),true);
+      break;
+    case "meal-photo":
+      openDialog("Scan meal photo", `<form data-form="meal-photo" data-id="${crypto.randomUUID()}"><label class="field">Meal photo<input type="file" name="photo" required accept="image/*"></label>${mealTimeField()}<p>Save the photo now and review portions when you have time.</p><button class="primary" type="submit">Save photo for later</button>${state.nutrition.photoEnabled ? '<button class="secondary" type="submit" value="estimate">Identify foods</button><small>Identify foods sends the photo to OpenRouter for an estimate.</small>' : '<small>For a photo estimate, add an OpenRouter key in Settings.</small>'}</form>`);
+      break;
+    case "open-draft": {
+      const account = state.account.id;
+      const draft = await api("meal-draft&id="+encodeURIComponent(id),"GET",undefined,account);
+      await showMealReview(account,draft);
+      break;
+    }
+    case "review-meal":
+      await showMealReview(state.account.id,null,root.querySelector("[data-nutrition-day]").value);
+      break;
+    case "estimate-draft":
+    case "discard-draft":
+    case "save-draft": {
+      const form = target.form;
+      const account = state.account.id;
+      const changes = draftChanges(form);
+      if (name==="discard-draft" && !confirm("Discard this meal draft and its photo?")) break;
+      target.disabled=true;
+      try {
+        if (name==="discard-draft") await api("discard-meal-draft","POST",{id:changes.id,revision:changes.revision},account);
+        else {
+          const saved = await api("meal-draft","PUT",changes,account);
+          form.mealDraft = {...form.mealDraft,...changes,revision:saved.revision};
+          if (name==="estimate-draft") {
+            if (changes.details.rows.every(row=>!row.match && !row.query && !row.amount)) form.mealDraft.details.rows=[];
+            const draft = await estimateDraft(account,form.mealDraft);
+            if (state?.account.id===account) {await refresh();render();await showMealReview(account,draft);}
+            break;
+          }
+        }
+        if (state?.account.id===account) {form.closest("dialog")?.close(); await refresh(); render();}
+      } finally {target.disabled=false;}
+      break;
+    }
+    case "add-meal-row":
+      target.form.querySelector("[data-meal-rows]").insertAdjacentHTML("beforeend",reviewRow(state.nutrition.items));
+      updateReview(target.form,target,state.nutrition.items);
+      break;
+    case "remove-meal-row": {
+      const form = target.form;
+      target.closest("[data-meal-row]").remove();
+      updateReview(form,form,state.nutrition.items);
+      break;
+    }
+    case "manual-macros":
+    case "new-food":
+    case "new-recipe":
+    case "log-item": {
+      const [kind, heading] = { "manual-macros": ["manual","Log macros"], "new-food": ["food","Add food"],
+        "new-recipe": ["recipe","Create recipe"], "log-item": ["log","Log servings"] }[name];
+      openDialog(heading, nutritionForm(kind,state.nutrition?.items || [],id,root.querySelector("[data-nutrition-day]").value,state.nutrition.micronutrientCatalog));
+      break;
+    }
+    case "add-ingredient":
+      root.querySelector("[data-ingredients]").insertAdjacentHTML("beforeend",ingredientRow(state.nutrition.items));
+      break;
+    case "remove-ingredient":
+      target.closest("[data-ingredient]").remove();
+      break;
+    case "delete-nutrition": {
+      if (!confirm("Delete this nutrition entry?")) break;
+      const accountId = state.account.id;
+      await api("nutrition-entries&id=" + encodeURIComponent(id),"DELETE",undefined,accountId);
+      if (state?.account.id === accountId) { await refresh(); render(); }
+      break;
+    }
+    case "health-form": {
+      const entry = state.healthReadings?.find(r=>r.id===id);
+      const device = entry?.device || target.dataset.device;
+      if (device) openDialog(device==="cuff" ? "Blood pressure reading" : "Pulse oximeter reading",healthForm(device,entry));
+      break;
+    }
+    case "delete-reading": {
+      if (!confirm("Delete this device reading?")) break;
+      const account=state.account.id;
+      await api("health-reading&id="+encodeURIComponent(id),"DELETE",undefined,account);
+      if (state?.account.id===account) { await refresh(); render(); }
+      break;
+    }
     case "measurement-form": {
       const entry = state.measurements?.find(item => item.id === Number(id));
-      if (!id || entry) openDialog(entry ? "Edit measurement" : "Log measurement", measurementForm(entry));
+      if (!id || entry) openDialog(entry ? "Edit measurement" : "Log measurement", measurementForm(entry,state.measurements?.filter(m=>m.heightIn).sort((a,b)=>b.measuredOn.localeCompare(a.measuredOn))[0]?.heightIn));
       break;
     }
     case "delete-recovery":
@@ -1012,7 +1350,12 @@ async function action(target) {
     case "exercise-form":
       openDialog(id ? "Edit exercise" : "Custom exercise", views.exerciseForm(state, state.exercises.find(item => item.id === Number(id))));
       break;
-    case "dismiss": target.closest("dialog").close(); break;
+    case "dismiss": {
+      const dialog = target.closest("dialog");
+      if (dialog.dataset.muscleDepth) history.go(-Number(dialog.dataset.muscleDepth));
+      else dialog.close();
+      break;
+    }
     case "remove-equipment":
       if (!confirm("Remove this item from your equipment inventory?")) break;
       await api("equipment&id=" + encodeURIComponent(id), "DELETE");
@@ -1100,6 +1443,26 @@ function editRoutineSteps(action, button) {
 }
 
 root.addEventListener("click", event => {
+  const link = event.target.closest("a[data-session-link], a[data-set-history-back]");
+  if (link && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    if (link.hasAttribute("data-set-history-back")) {
+      event.preventDefault();
+      history.back();
+      return;
+    }
+    const {muscle, exercise, workout} = link.dataset;
+    const details = document.getElementById("muscle-details-" + muscle);
+    if (details) {
+      event.preventDefault();
+      const dateOffset = link.getBoundingClientRect().top - link.closest("dialog").getBoundingClientRect().top;
+      const entry = {setHistory:{...history.state?.setHistory, accountId:state.account.id, muscle, exercise, workout, dateOffset, days:muscleDays, end:Number(details.dataset.end)}};
+      history.replaceState(entry, "");
+      history.pushState(entry, "", link.hash);
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+  }
   updateChartPoint(event.target);
   const button = event.target.closest("[data-action]");
   if (!button) return;
@@ -1115,10 +1478,18 @@ function updateChartPoint(target) {
   if (point) root.querySelector("[data-chart-readout] strong").textContent = point.dataset.chartPoint;
 }
 
+root.addEventListener("keydown", event => {
+  if (event.target.matches(".body-muscle") && ["Enter"," "].includes(event.key)) {
+    event.preventDefault();
+    if (!event.repeat) void action(event.target);
+  }
+});
+
 root.addEventListener("focusin", event => updateChartPoint(event.target));
 root.addEventListener("pointerover", event => updateChartPoint(event.target));
 root.addEventListener("change", event => {
   const control = event.target;
+  if (control.hasAttribute("data-save-activity")) control.form.requestSubmit();
   if (control.dataset.chart) {
     const [, id] = route();
     const key = control.dataset.chart;
@@ -1126,6 +1497,10 @@ root.addEventListener("change", event => {
     const chart = root.querySelector("#progress-chart");
     chart.innerHTML = exerciseChart(id);
     chart.querySelector('[data-chart="' + key + '"]')?.focus();
+  }
+  if (control.matches("[data-diary-jump]") && control.validity.valid && control.value) {
+    control.closest("dialog").close();
+    goto("nutrition/"+control.value);
   }
   if (control.dataset.measurementChart) {
     const key = control.dataset.measurementChart;
@@ -1237,6 +1612,11 @@ async function logSet(form, data) {
   if (editor.index === undefined) root.querySelector("[data-rest-bar]")?.scrollIntoView({ block: "nearest" });
 }
 
+root.addEventListener("input", event => {
+  const form = event.target.closest('form[data-form="confirmed-meal"]');
+  if (form) updateReview(form,event.target,state.nutrition.items);
+});
+
 root.addEventListener("submit", async event => {
   const form = event.target.closest("form[data-form]");
   if (!form) return;
@@ -1307,6 +1687,182 @@ root.addEventListener("submit", async event => {
         enableRestAudio();
         await logSet(form, data);
         break;
+      case "beverage": {
+        if (form.dataset.busy) break;
+        form.dataset.busy = "1";
+        const account = state.account.id;
+        try {
+          const catalog = await beverageCatalog(account);
+          if (submit.value==="identify") {
+            const status = form.querySelector("[data-photo-status]");
+            const queryBefore = form.elements.drinkQuery.value;
+            submit.hidden=true;
+            form.elements.photo.disabled=true;
+            status.textContent="Identifying your drink...";
+            try {
+              const image = await mealImage(data.get("photo"));
+              const result = await api("meal-photo","POST",{image,mode:"beverage"},account);
+              if (!form.isConnected || state?.account.id!==account) break;
+              const term = result.query || result.name;
+              if (!term) throw new Error("Could not identify the drink. Try a clearer photo of the label or search by drink type.");
+              status.textContent="Photo suggests "+(result.name || term)+". Choose a matching reference.";
+              if (form.elements.drinkQuery.value===queryBefore) {
+                form.elements.drinkQuery.value=term;
+                form.elements.drinkQuery.dispatchEvent(new Event("input"));
+                form.elements.beverageName.value=result.name || "";
+              }
+            } catch (error) {
+              status.textContent=error.message;
+              submit.hidden=false;
+            } finally { form.elements.photo.disabled=false; }
+            break;
+          }
+          const ref = catalog[data.get("fdcId")];
+          const grams = Math.round(ref.portions[data.get("portion")][1]*Number(data.get("amount"))*100)/100;
+          const food = {fdcId:data.get("fdcId"),grams,beverageName:data.get("beverageName").trim() || ref.name.slice(0,120)};
+          await api("confirmed-meal","POST",{requestId:form.dataset.id,loggedOn:data.get("loggedOn"),eatenAt:data.get("eatenAt"),foods:[food]},account);
+          if (state?.account.id===account) {
+            form.closest("dialog")?.close(); await refresh(); goto("nutrition/"+data.get("loggedOn"));
+            toast("Beverage saved and logged.");
+          }
+        } finally {delete form.dataset.busy;}
+        break;
+      }
+      case "package-capture": {
+        if (form.dataset.ready!=="true" || form.dataset.busy) break;
+        form.dataset.busy="1";
+        const account=state.account.id;
+        try {
+          const photos=form.packagePhotos;
+          let values={}, message="";
+          if (submit?.value==="scan") {
+            try { values=await api("package-scan","POST",{photos},account); }
+            catch (error) { message=error.message+" You can enter the label below."; }
+          }
+          if (form.isConnected && state?.account.id===account) {
+            openDialog("Review packaged food",packageReview(photos,values,state.nutrition.micronutrientCatalog));
+            root.querySelector('[data-form="package-save"]').packagePhotos=photos;
+            if (message) root.querySelector("[data-dialog-error]").textContent=message;
+          }
+        } finally {delete form.dataset.busy;}
+        break;
+      }
+      case "package-save": {
+        const account=state.account.id;
+        await api("packaged-food","POST",{...Object.fromEntries(data),requestId:form.dataset.id,photos:form.packagePhotos,micronutrients:readMicroRows(form)},account);
+        if (state?.account.id===account) {
+          form.closest("dialog")?.close(); await refresh(); render(); toast("Saved to My foods.");
+        }
+        break;
+      }
+      case "spoken-meal": {
+        if (form.dataset.busy) break;
+        form.dataset.busy="1";
+        const account=state.account.id;
+        const status=form.querySelector("[data-voice-status]");
+        const id=form.dataset.id;
+        const active=()=>state?.account.id===account && form.isConnected;
+        const controls=[...form.elements].filter(el=>!el.disabled);
+        controls.forEach(el=>el.disabled=true);
+        try {
+          await form.photoReady;
+          const fields={id,transcript:data.get("transcript"),loggedOn:data.get("loggedOn"),eatenAt:data.get("eatenAt")};
+          let draft=form.spokenDraft;
+          if (!draft) {
+            status.textContent="Saving your description...";
+            draft=await api("meal-draft","POST",fields,account);
+            form.spokenDraft=draft;
+            form.dataset.revision=draft.revision;
+          }
+          if (form.photosChanged) {
+            status.textContent="Saving photos...";
+            const result=await api("spoken-photos","PUT",{id,revision:form.dataset.revision,photos:form.spokenPhotos},account);
+            draft.revision=result.revision;
+            form.dataset.revision=result.revision;
+            form.photosChanged=false;
+          }
+          if (submit.value==="log") {
+            await api("spoken-log","POST",{id,revision:form.dataset.revision,acceptShownItems:Boolean(draft.details.question)},account);
+            if (active()) form.closest("dialog").close();
+            if (state?.account.id===account) { await refresh(); goto("nutrition/"+draft.loggedOn); render(); toast("Meal logged for "+draft.loggedOn+"."); }
+            break;
+          }
+          status.textContent="Draft saved. Looking up nutrition...";
+          let found, message="";
+          try {
+            found=await api("spoken-lookup","POST",{...fields,revision:draft.revision},account);
+          } catch (error) {
+            message="Draft saved. "+error.message;
+            found=await api("meal-draft&id="+encodeURIComponent(id),"GET",undefined,account);
+          }
+          if (state?.account.id!==account) break;
+          await refresh();
+          if (active()) {
+            render();
+            showSpokenMeal(found,found.loggedOn);
+            if (message) root.querySelector("[data-voice-status]").textContent=message;
+          } else if (state?.account.id===account && route()[0]==="nutrition" && !root.querySelector("dialog")) render();
+        } finally { delete form.dataset.busy; controls.forEach(el=>el.disabled=false); }
+        break;
+      }
+      case "meal-photo": {
+        const account = state.account.id;
+        const image = await mealImage(data.get("photo"));
+        const loggedOn = root.querySelector("[data-nutrition-day]").value;
+        let draft = await api("meal-draft","POST",{id:form.dataset.id,image,loggedOn,eatenAt:data.get("eatenAt")},account);
+        const estimate = submit?.value==="estimate";
+        let message = "Meal photo saved to drafts.";
+        if (estimate) {
+          try { draft = await estimateDraft(account,draft); }
+          catch (error) { message += " " + error.message; }
+        }
+        if (state?.account.id===account) {
+          form.closest("dialog")?.close();
+          await refresh(); render();
+          if (estimate) await showMealReview(account,draft);
+          toast(message);
+        }
+        break;
+      }
+      case "confirmed-meal":
+      case "nutrition-items":
+      case "nutrition-entries": {
+        const accountId = state.account.id;
+        const payload = Object.fromEntries(data);
+        if (form.querySelector("[data-micro-editor]")) payload.micronutrients=readMicroRows(form);
+        if (form.dataset.form==="confirmed-meal") {
+          if (form.mealDraft) payload.draftRevision = form.mealDraft.revision;
+          delete payload.query;
+          payload.foods = [...form.querySelectorAll("[data-meal-row]")].map(row=>({
+            ...(row.querySelector('[name="itemId"]').value.startsWith("fdc-") ? {fdcId:row.querySelector('[name="itemId"]').value.slice(4)} : {itemId:row.querySelector('[name="itemId"]').value}),
+            [row.querySelector('[name="unit"]').value]: row.querySelector('[name="amount"]').value
+          }));
+          delete payload.itemId;
+          delete payload.unit;
+          delete payload.amount;
+        }
+        if (payload.kind === "recipe") {
+          payload.ingredients = [...form.querySelectorAll("[data-ingredient]")].map(row => ({
+            itemId: row.querySelector("select").value, servings: row.querySelector("input").value
+          }));
+          delete payload.itemId;
+          delete payload.servings;
+        }
+        await api(form.dataset.form,"POST",payload,accountId);
+        form.closest("dialog")?.close();
+        if (state?.account.id === accountId) {
+          await refresh();
+          if (route()[0] === "nutrition" && payload.loggedOn) goto("nutrition/" + payload.loggedOn);
+          else render();
+        }
+        break;
+      }
+      case "health-reading": {
+        const account=state.account.id;
+        await api("health-reading",form.dataset.edit==="true" ? "PUT" : "POST",{...Object.fromEntries(data),id:form.dataset.id},account);
+        if (state?.account.id===account) { await refresh(); render(); toast("Device reading saved."); }
+        break;
+      }
       case "measurement": {
         if (!navigator.onLine) throw new Error("Reconnect to save this measurement.");
         const accountId = state.account.id;
@@ -1342,6 +1898,26 @@ root.addEventListener("submit", async event => {
         render();
         const added = Object.values(counts).reduce((sum, n) => sum + n, 0);
         toast("Backup restored. " + added + (added === 1 ? " record added." : " records added."));
+        break;
+      }
+      case "openrouter-key": {
+        const accountId = state.account.id;
+        await api("openrouter-key","PUT",{key:data.get("key")},accountId);
+        form.reset();
+        if (state?.account.id === accountId) { await refresh(); render(); toast("OpenRouter key saved."); }
+        break;
+      }
+      case "energy-settings": {
+        const account = state.account.id;
+        const select = form.querySelector("select");
+        if (select) select.disabled=true;
+        try {
+          await api("energy-settings","PUT",Object.fromEntries(data),account);
+          if (state?.account.id===account) { await refresh(); render(); toast("Calorie estimate updated."); }
+        } catch (error) {
+          if (select) select.value=state.settings[select.name] || "";
+          throw error;
+        } finally { if (select) select.disabled=false; }
         break;
       }
       case "settings":
@@ -1413,7 +1989,11 @@ root.addEventListener("submit", async event => {
   }
 });
 
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => {
+  render();
+  const entry = history.state?.setHistory;
+  window.scrollTo(0, route()[0] === "progress" && entry?.accountId === state?.account?.id ? entry?.scrollY || 0 : 0);
+});
 document.querySelector(".skip-link").addEventListener("click", event => {
   event.preventDefault();
   document.querySelector("#main")?.focus();
@@ -1431,7 +2011,26 @@ for (const event of ["click", "keydown"]) {
     if (rest && rest.endsAt > Date.now() && restAudio?.state !== "running") enableRestAudio();
   }, { capture: true });
 }
+function isEnergyPage() {
+  const [name, id] = route();
+  return name === "nutrition" && ["energy", "exercise-burn"].includes(id);
+}
+let refreshingEnergyDay = false;
+async function checkEnergyDay() {
+  if (refreshingEnergyDay || document.hidden || !isEnergyPage() || root.querySelector("dialog") ||
+      !state?.energy?.day || state.energy.day === localToday()) return;
+  render();
+  if (!navigator.onLine) return;
+  refreshingEnergyDay = true;
+  try {
+    await refresh();
+    if (isEnergyPage() && !root.querySelector("dialog")) render();
+  } catch { /* Keep the offline baseline until the next refresh. */ }
+  finally { refreshingEnergyDay = false; }
+}
+setInterval(checkEnergyDay, 60000);
 document.addEventListener("visibilitychange", () => {
+  void checkEnergyDay();
   updateRest();
   if (document.visibilityState === "visible" && navigator.onLine) {
     void flush();

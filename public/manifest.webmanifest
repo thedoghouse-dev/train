@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Train — Personal Strength Training",
+  "name": "Train",
   "short_name": "Train",
-  "description": "Log strength workouts and track your progress.",
+  "description": "Log exercise and nutrition, and track your progress.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -25,6 +25,12 @@ component {
         return value;
     }
 
+    function mealTime(required struct data) {
+        var value = text(data,"eatenAt",5);
+        if (len(value) && !reFind("^([01][0-9]|2[0-3]):[0-5][0-9]$",value)) fail("Enter a valid meal time.");
+        return value;
+    }
+
     function calendarDay(required struct data, required string key) {
         var day = requiredText(data,key,10);
         if (!reFind("^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$",day)) fail("Enter a valid calendar date.");

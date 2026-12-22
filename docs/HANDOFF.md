@@ -1,0 +1,34 @@
+# Train handoff
+
+Train is a mobile-first strength training PWA for home workouts. It also tracks recovery, body measurements, health readings, meals, beverages and energy needs. Start with [the README](../README.md) for setup and [the feature guide](TRAIN_FEATURE_GUIDE.md) for user workflows.
+
+## Finding the code
+
+- The browser uses native HTML, CSS and JavaScript. Start at `public/index.html` and `public/app.js`. For offline workouts, read [Architecture](ARCHITECTURE.md) before changing `public/storage.js` or `public/sw.js`. Drafts and queued saves are account-specific and retries must preserve workout identity.
+- Lucee serves the same-origin API. Trace requests from `server/Api.cfc` to the relevant component. Check [API](API.md) and [Database](DATABASE.md) alongside the code and numbered SQL files.
+- For local development, follow README setup, then use `docker compose up -d --wait` and http://localhost:8080/. With Node 22+, dependencies installed and registration enabled, run `npm test`. Check that `TRAINING_TEST_URL` points to development if set. Tests create accounts.
+- For frontend releases, keep the asset versions in `public/index.html` and `public/sw.js` aligned. Follow the README's native Lucee deployment instructions for train.armandoluna.net, including private registration. Verify the affected behavior on the live site.
+
+## Implemented features
+
+- **Planning.** Persistent accounts own equipment, custom exercises and routines. The library has 40 shared movements, form guides, filters and synced favorites. Home uses weekday routines, available equipment, recent muscle work, soreness and upcoming sessions to suggest exercises. Routines support substitutions, ordered sets, load, rep, effort and rest targets.
+- **Training.** Start, repeat, pause, resume, cancel or edit sessions. Sets retain timestamps, per-dumbbell and per-side measurements, effort, tempo and exercise snapshots. Automatic rest timers support overrides and optional phone alerts via the native push service in `deploy/native/`. Offline completions retry on reconnect or background sync. Resolve conflicts per workout.
+- **Progress and recovery.** History, charts, four estimated 1RM formulas, tested singles, records, muscle diagrams and progression trends use logged performance. Next-set suggestions use recent comparable working sets and enabled weights. Daily sleep, energy, soreness and notes complement per-muscle flags and birthday-based recovery estimates.
+- **Measurements and energy.** Track weight, height, tape and body composition trends plus timestamped blood pressure, oxygen and pulse. `server/Energy.cfc` prefers Mifflin-St Jeor when the profile is complete, then manual basal calories, then body composition. Everyday activity excludes workouts. Logged training contributes separately.
+- **Nutrition.** `public/nutrition.js` covers diary dates and meal times, manual macros, saved foods, recipes, weighed portions, USDA foods and beverages, alcohol and micronutrients. Meal drafts, package labels and spoken or typed descriptions support photos, clarification, review and repeat logging. Keep source evidence and confirmed portions distinct from estimates. OpenRouter keys stay outside the web root and exports.
+- **Data access.** Settings supports read-only MCP access with token rotation and revocation. Sync each device before JSON backup or CSV export. JSON restore merges account data. `public/backup.js` includes training, measurements, health readings and recovery but omits nutrition and the separate favorites list. Do not rely on it for a complete account backup.
+
+## Migration history
+
+- **001–013** cover the base schema and catalog, routines, rest, MCP, private setup, scheduling, set times, guides and favorites.
+- **014–019** add nutrition, measured portions, meal drafts, packaged foods, micronutrients and meal times.
+- **020–027** add device readings, energy settings, muscle recovery, spoken meal sources, birthday, dumbbell decline bench press, baseline activity and BMR sex, respectively.
+
+See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes an empty volume. For an existing database, verify its state and back it up before applying missing migrations in order. The README upgrade examples cover only early migrations.
+
+## Current work
+
+- **Git checkpoint.** The local main branch snapshot after `6b1a629` includes migrations 014–027, nutrition, USDA data, health and energy features, recovery updates, tests, fixtures and project guidance. The changelog and roadmap are partial histories. This checkpoint involved no deployment or push.
+- **Live check.** Production served private registration and frontend release 131. All 15 top-level HTML, CSS, manifest and JavaScript files matched local text after accounting for private registration, line endings and trailing whitespace. This check did not verify deployed CFML, database migrations or signed-in behavior. This review changed documentation only.
+- **Tests.** Node syntax checks passed for browser and test JavaScript. Docker Desktop's Linux engine was unavailable, so the API and browser suites were not run during this review. Run them against development before API changes.
+- **Open items.** The [guide review log](exercise-guide-run-history.jsonl) recorded 80 reachable destinations on 2026-12-21. The ExRx hammer curl guide demonstrates alternating arms and mentions simultaneous curls only in comments. The [roadmap](ROADMAP.md) still lists offline catalog and equipment management and side-by-side conflict comparison. No implementation task was selected during this review.

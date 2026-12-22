@@ -1,7 +1,7 @@
 export function makeBackup(state) {
   const { settings, equipment, routines, measurements, exercises, workouts } = state;
   return { format: "lift-log-backup", version: 1, exportedAt: new Date().toISOString(),
-    settings, equipment, routines, measurements, exercises, workouts, recovery: state.recovery || [] };
+    settings, equipment, routines, measurements, exercises, workouts, healthReadings: state.healthReadings || [], muscleSoreness: state.muscleSoreness || [], recovery: state.recovery || [] };
 }
 
 export function toCsv(backup) {
@@ -30,6 +30,8 @@ export function toCsv(backup) {
     });
   }
   for (const measurement of backup.measurements) add("measurement", measurement);
+  for (const entry of backup.healthReadings || []) add("health reading", entry);
+  for (const flag of backup.muscleSoreness || []) add("muscle soreness", flag);
   for (const entry of backup.recovery || []) add("recovery", entry);
   const columns = [...new Set(rows.flatMap(Object.keys))];
   function cell(value) {
