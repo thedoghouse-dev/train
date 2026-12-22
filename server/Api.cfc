@@ -18,7 +18,7 @@ component {
             var raw = "";
             var data = {};
             var expectedAccount = "";
-            if (listFind("POST,PUT,DELETE",method) || (method=="GET" && listFind("state,mcp-access,favorites,meal-draft,spoken-capture,food-reference,beverage-reference,packaged-food",route))) {
+            if (listFind("POST,PUT,DELETE",method) || (method=="GET" && listFind("state,backup,mcp-access,favorites,meal-draft,spoken-capture,food-reference,beverage-reference,packaged-food",route))) {
                 var requestData = getHttpRequestData();
                 expectedAccount = requestData.headers["X-Training-Account"] ?: "";
             }
@@ -65,6 +65,10 @@ component {
         }
         switch (action) {
             case "GET:state": return state(userId);
+            case "GET:backup":
+                setting requestTimeout=120;
+                cfheader(name="Cache-Control",value="private, no-store");
+                return state(userId,true);
             case "GET:rest-alerts": return new RestAlerts().config();
             case "POST:rest-alerts": return new RestAlerts().update(userId,data);
             case "GET:mcp-access": return new McpAccess().status(userId);
@@ -133,7 +137,7 @@ component {
         return prefs;
     }
 
-    private function state(required numeric userId) {
+    private function state(required numeric userId, boolean exporting=false) {
         var output = {};
         transaction isolation="repeatable_read" {
             var account = queryExecute("SELECT email FROM users WHERE id=?",[userId]);
@@ -153,7 +157,7 @@ component {
                 "routines":variables.routines.listRoutines(userId),"favoriteIds":variables.catalog.favoriteIds(userId),
                 "muscleProgress":muscleProgress,"lastMuscleSessions":latest,"recoveryRotation":variables.recovery.rotation(latest,preferences),
                 "muscleSoreness":variables.recovery.flags(userId),
-                "nutrition":variables.nutrition.forAccount(userId),
+                "nutrition":variables.nutrition.forAccount(userId,exporting),
                 "measurements":measurements,"healthReadings":new HealthReadings().listEntries(userId),
                 "recovery":variables.recovery.listEntries(userId),
                 "records":variables.workouts.listRecords(userId)};

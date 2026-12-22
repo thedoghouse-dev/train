@@ -40,7 +40,7 @@ Authenticated `GET state` includes `nutrition.items` (private foods and recipes 
 | POST nutrition-entries | Manual: `{loggedOn, name, protein, carbs, fat}`. From library: `{loggedOn, itemId, servings}`. The server scales the saved values. |
 | DELETE nutrition-entries | Supply `id` in the query string to remove an owned diary entry. |
 
-Creation returns `{id}`. Dates are local calendar dates. All three manual macro values are required (0–10,000 g). Serving counts and recipe yields accept 0.01–1,000. Quantities accept up to two decimal places. Recipes accept 1–100 ingredients. Nutrition is stored in MariaDB and currently falls outside the workout backup/restore format.
+Creation returns `{id}`. Dates are local calendar dates. All three manual macro values are required (0–10,000 g). Serving counts and recipe yields accept 0.01–1,000. Quantities accept up to two decimal places. Recipes accept 1–100 ingredients. Nutrition is stored in MariaDB. Use the backup route for full records including photos.
 
 Browser sessions can GET `mcp-access` to check token status, POST an empty JSON object to issue or rotate a read token, and DELETE to revoke it. The bearer token authenticates only to `/api/v1/mcp.cfm`. This stateless Streamable HTTP endpoint identifies itself as `train` and implements initialization, ping, tool discovery and five read tools. Workout and recovery lists support inclusive `from` and `to` dates. Progress and recommendations support an exercise-name substring. The read-only `get_recommendations` tool returns one row per available exercise, most recently trained first, with the same per-side targets as `state.recommendations`. Each row identifies the value unit (reps, seconds or meters), load convention and dumbbell count. A baseline without a target value calls for logging a working set. Lists accept `offset` and `limit` (default 10, maximum 50) and return `nextOffset` when more results exist. See the [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
 
@@ -64,7 +64,8 @@ Use `/api/v1/index.cfm?r=RESOURCE`. Read routes use GET, creation and session ac
 | --- | --- | --- |
 | health | GET | Database readiness |
 | recovery | POST, PUT, DELETE | Create or edit a daily entry, or delete by the query parameter `loggedOn`. State includes the user's recovery history newest first. |
-| restore | POST | Merge a version 1 Train JSON backup into the authenticated account in one transaction. Returns counts added for workouts, routines, measurements, equipment, custom exercises and recovery when included. |
+| backup | GET | Authenticated, non-cacheable account state for export. Send X-Training-Account to guard against account switches. Includes favoriteIds and a full nutrition snapshot in place of the usual summary. |
+| restore | POST | Merge a version 1 Train JSON backup into the authenticated account in one transaction. Returns counts added for workouts, routines, measurements, equipment, custom exercises and optional collections including favorites, nutritionItems, nutritionEntries and mealDrafts. |
 | register | POST | Create user, default settings and starter equipment, then sign in. Private deployments also require a valid single-use `setupToken` in the JSON body. |
 | login | POST | Authenticate with email and password |
 | logout | POST | Revoke current session |
@@ -105,6 +106,14 @@ POST `cancel-session` takes the open session UUID `id` and saved `version`. Remo
 ### Exercise favorites
 
 Authenticated GET state and GET favorites include a numeric `favoriteIds` array. PUT favorites accepts `id` and `starred` and returns `{"ok":true}`. An optional `legacy: true` imports a device preference only if the account has no recorded decision for that exercise. Each write affects one accessible exercise for the signed-in account.
+
+## Backup collections
+
+The browser builds a `lift-log-backup` version 1 file from GET backup. Both new fields are optional on restore. Omitted fields leave existing records alone. JSON files are limited to 25 MB. CSV is export-only and excludes photos.
+
+- `favoriteIds` contains starred exercise IDs from the file's exercises. Restore maps them to built-in and owned exercises and keeps existing stars.
+- `nutrition` contains three arrays. `items` includes foods, beverages, recipe ingredients and optional package metadata with JPEGs. `entries` preserves dates, times, quantities, serving weights, nutrient snapshots and spoken sources. `drafts` includes open drafts and logged spoken captures with details and photos. Derived totals, key settings and credentials are excluded.
+- Restore maps food IDs before recipes, diary entries and draft selections. Equal records match one-for-one. Existing draft UUIDs are retained. Invalid references roll back the import. Ordinary GET state continues to return summaries without image payloads.
 
 ## Device readings and body composition
 

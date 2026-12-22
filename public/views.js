@@ -1177,7 +1177,7 @@ export function settings(state, canInstall, phoneAlertLabel) {
       <p>Connect an MCP client to read your synced workouts, recovery entries, exercise progress and equipment-aware targets, including workout and recovery notes.</p>
       <button class="secondary" data-action="mcp-access">Manage read-only connection</button></section>
     <section class="card panel lower-panel"><h2>Export and restore</h2>
-    <p>Download your synced data as a JSON backup or open a CSV in a spreadsheet.</p>
+    <p>JSON includes synced workouts, favorites, nutrition, meal notes and photos. Keep it private. CSV is for spreadsheets and excludes images.</p>
     <div class="form-actions"><button class="secondary" data-action="export-json">Export JSON</button>
     <button class="secondary" data-action="export-csv">Export CSV</button>
     <button class="secondary" data-action="restore-file">Restore from JSON</button></div></section>

@@ -209,7 +209,7 @@ component {
         return byId;
     }
 
-    function forAccount(required numeric userId) {
+    function forAccount(required numeric userId, boolean exporting=false) {
         var library = [];
         var entries = [];
         var days = {};
@@ -224,6 +224,7 @@ component {
         for (var row in rows) arrayAppend(library,{"id":val(row.id),"kind":row.kind,"micronutrients":variables.micro.stored(row),"packaged":val(row.package_id ?: 0)>0,"name":row.name,
             "serving":row.serving,"servingGrams":gramBasis(row),"yieldServings":val(row.yield_servings),"ingredients":ingredients[row.id] ?: [],
             "protein":val(row.protein),"carbs":val(row.carbs),"fat":val(row.fat)});
+        if (exporting) return new NutritionBackup().snapshot(userId,library);
         var itemById = applyBeverageEnergy(library);
         rows = queryExecute("SELECT *,DATE_FORMAT(logged_on,'%Y-%m-%d') AS day_key,TIME_FORMAT(eaten_at,'%H:%i') meal_time FROM nutrition_entries
             WHERE user_id=? ORDER BY logged_on DESC,eaten_at DESC,id DESC",[userId]);

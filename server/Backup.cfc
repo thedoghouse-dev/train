@@ -86,6 +86,23 @@ component {
                 ids[oldId]=id;
                 if (input.flag(item,"hidden")) catalog.visibility(userId,{"id":id,"hidden":true});
             }
+            if (structKeyExists(data,"favoriteIds")) {
+                counts["favorites"]=0;
+                var starred={};
+                for (var id in catalog.favoriteIds(userId)) starred[id]=true;
+                for (var oldFavorite in input.items(data,"favoriteIds",100000)) {
+                    var favorite={"exerciseId":oldFavorite};
+                    remap(favorite,ids);
+                    var target=favorite.exerciseId;
+                    if (!structKeyExists(starred,target)) {
+                        catalog.saveFavorite(userId,{"id":target,"starred":true});
+                        starred[target]=true;
+                        counts.favorites++;
+                    }
+                }
+            }
+            if (structKeyExists(data,"nutrition"))
+                new NutritionBackup().restore(userId,input.object(data.nutrition),counts);
             for (var item in data.routines) {
                 for (var entry in input.items(item,"exercises",60)) remap(input.object(entry),ids);
                 if (!matchRow(existingRoutines,item,"name,category,exercises")) {

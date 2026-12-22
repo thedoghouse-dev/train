@@ -529,6 +529,16 @@ test("mobile body measurements show dated trends and support edits", { timeout: 
     await dialog.getByRole("button",{name:"Close dialog"}).click();
     assert.equal(await page.getByRole("button", { name: /Edit measurement for/ }).count(), 2);
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Settings" }).click();
+    const endpoint = route => new URL("/api/v1/index.cfm?r=" + route, base).href;
+    const headers = { "X-Training-Client": "1" };
+    const readState = async () => (await context.request.get(endpoint("state"))).json();
+    const exerciseId = (await readState()).exercises[0].id;
+    const setStar = starred => context.request.put(endpoint("favorites"), { headers, data: { id: exerciseId, starred } });
+    await setStar(true);
+    const meal = await context.request.post(endpoint("nutrition-entries"), { headers, data: {
+      name: "Breakfast", loggedOn: days[1], protein: 10, carbs: 20, fat: 3, eatenAt: "07:05"
+    } });
+    const mealId = (await meal.json()).id;
     const downloads = {};
     const manage = page.getByRole("button",{name:"Manage read-only connection"});
     await manage.click();
@@ -547,6 +557,12 @@ test("mobile body measurements show dated trends and support edits", { timeout: 
     }
     assert.equal(JSON.parse(downloads.JSON).measurements.length, 2);
     assert.match(downloads.CSV, /"measurement"/);
+    assert.deepEqual(JSON.parse(downloads.JSON).favoriteIds, [exerciseId]);
+    assert.equal(JSON.parse(downloads.JSON).nutrition.entries[0].name, "Breakfast");
+    assert.match(downloads.CSV, /"nutrition entry"/);
+    assert.match(downloads.CSV, /"favorite"/);
+    await setStar(false);
+    await context.request.delete(endpoint("nutrition-entries&id=" + mealId), { headers });
     await page.goto(new URL("#measurements", base).href);
     page.once("dialog", confirmation => confirmation.accept());
     await page.getByRole("button", { name: /Edit measurement for/ }).last().click();
@@ -559,7 +575,10 @@ test("mobile body measurements show dated trends and support edits", { timeout: 
       name: "backup.json", mimeType: "application/json", buffer: Buffer.from(downloads.JSON)
     });
     await page.getByRole("button", { name: "Restore backup" }).click();
-    await page.getByText("Backup restored. 1 record added.").waitFor();
+    await page.getByText("Backup restored. 3 records added.").waitFor();
+    const restored = await readState();
+    assert.deepEqual(restored.favoriteIds, [exerciseId]);
+    assert.equal(restored.nutrition.entries[0].eatenAt, "07:05");
     await page.goto(new URL("#measurements", base).href);
     await chart.getByText("−2.25 lb", { exact: true }).waitFor();
     assert.deepEqual(errors, []);

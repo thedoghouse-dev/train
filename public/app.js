@@ -754,6 +754,8 @@ function workoutAction(action, target, confirmed = false) {
 
 async function checkBackupReady() {
   if (!navigator.onLine) throw new Error("Reconnect to export or restore your synced data.");
+  await syncFavorites();
+  if (routines.pendingFavorites(state).length) throw new Error("Finish syncing exercise favorites first.");
   if (dirty || transport || syncing || blocked || editOnly || (await pendingWorkouts(state.account.id)).some(job => !job.acknowledged))
     throw new Error("Finish syncing your workout changes before exporting or restoring.");
 }
@@ -872,7 +874,7 @@ async function action(target) {
     case "export-json":
     case "export-csv": {
       await checkBackupReady();
-      const current = await api("state", "GET", undefined, state.account.id);
+      const current = await api("backup", "GET", undefined, state.account.id);
       downloadBackup(makeBackup(current), name === "export-csv");
       break;
     }
@@ -881,7 +883,7 @@ async function action(target) {
       openDialog("Restore from JSON", `<form data-form="restore"><label>Train JSON backup
         <input name="backup" type="file" accept=".json,application/json" required></label>
         <p>Missing records will be added to ${views.h(state.account.email)}. Existing workouts, measurement dates and recovery dates are kept.
-        Your saved preferences and hidden exercises will also be applied.</p>
+        Nutrition records and favorites will be merged. Saved preferences and hidden exercises will also be applied.</p>
         <button class="primary" type="submit">Restore backup</button></form>`);
       break;
     case "muscle-exercises": {

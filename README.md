@@ -34,7 +34,9 @@ In **Settings → Meal photo scanning**, enter your OpenRouter API key and choos
 
 ## Backups
 
-Open **Settings → Export and restore** while connected. Export JSON for a restorable backup or CSV for a spreadsheet. Sync any pending workouts on each device before exporting. Restore merges missing records into the signed-in account, keeps existing workout IDs and measurement dates, and applies the backup’s preferences and hidden exercises.
+Open **Settings → Export and restore** while connected. Export JSON for a restorable backup or CSV for a spreadsheet. Sync pending workouts and exercise stars on each device first. JSON includes exercise favorites, saved foods and beverages, recipes, diary entries, meal drafts, spoken meal notes, package labels and photos. Store the file privately. CSV omits images and cannot be restored. The JSON size limit is 25 MB.
+
+Restore merges missing records into the signed-in account, keeps existing workout IDs, measurement dates and favorites, and applies the backup’s preferences and hidden exercises. Repeating an import preserves the original number of identical meals. Older files without nutrition or favorites leave those records alone. OpenRouter keys and access tokens stay out of exports.
 
 ## Connect an AI client
 

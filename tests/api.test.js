@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { makeBackup, toCsv } from "../public/backup.js";
 
 const base = process.env.TRAINING_TEST_URL || "http://127.0.0.1:8080";
 const baseApi = new URL("/api/v1/index.cfm", base);
@@ -753,6 +754,54 @@ test("Train API", async t => {
     await a("recovery&loggedOn="+day.loggedOn,"DELETE");
     assert.deepEqual((await a("state")).recovery,[]);
     await a("recovery","POST",full);
+  });
+
+  await t.test("backup merges favorites, nutrition snapshots, drafts and photos across accounts exactly once", async () => {
+    const dest=client();
+    await dest("register","POST",user("restore"));
+    const custom=(await a("state")).exercises.find(e=>e.owned);
+    await a("favorites","PUT",{id:custom.id,starred:true});
+    await a("favorites","PUT",{id:bench.id,starred:true});
+    await dest("favorites","PUT",{id:plank.id,starred:true});
+    const loggedOn="2026-01-16", image="data:image/jpeg;base64,/9j/2Q==";
+    const food=(await a("state")).nutrition.items.find(i=>i.packaged);
+    const draft=await a("meal-draft","POST",{id:randomUUID(),loggedOn,image});
+    await a("meal-draft","PUT",{...draft,details:{rows:[{match:String(food.id),unit:"grams",amount:"100"}]}});
+    for (let i=0;i<2;i++) await a("nutrition-entries","POST",{loggedOn,itemId:food.id,grams:72.25,eatenAt:"00:00"});
+    const source=await a("state");
+    await dest("backup","GET",undefined,403,source.account.id);
+    const backup=makeBackup(await a("backup","GET",undefined,200,source.account.id));
+    assert.equal(backup.nutrition.personalKeySaved,undefined);
+    const csv=toCsv(backup);
+    assert.match(csv,/"favorite"/);
+    assert.match(csv,/"nutrition entry"/);
+    assert.ok(!csv.includes(image));
+    const before=await dest("state");
+    const invalid=structuredClone(backup);
+    invalid.nutrition.entries.at(-1).itemId=9007199254740991;
+    await dest("restore","POST",invalid,400);
+    assert.deepEqual(await dest("state"),before);
+    const invalidStar=structuredClone(backup);
+    invalidStar.favoriteIds.push(9007199254740991);
+    await dest("restore","POST",invalidStar,400);
+    const counts=await dest("restore","POST",backup);
+    assert.equal(counts.favorites,2);
+    assert.equal(counts.nutritionEntries,source.nutrition.entries.length);
+    const copy=await dest("state");
+    const mapped=copy.exercises.find(e=>e.name===custom.name);
+    assert.notEqual(mapped.id,custom.id);
+    assert.deepEqual(new Set(copy.favoriteIds),new Set([mapped.id,bench.id,plank.id]));
+    assert.deepEqual(copy.nutrition.days,source.nutrition.days);
+    const newFood=copy.nutrition.items.find(i=>i.name===food.name);
+    assert.deepEqual(await dest("packaged-food&id="+newFood.id),await a("packaged-food&id="+food.id));
+    const restored=await dest("meal-draft&id="+draft.id);
+    assert.equal(restored.image,image);
+    assert.equal(restored.details.rows[0].match,String(newFood.id));
+    const note=copy.nutrition.entries.find(e=>e.menuLookup).menuLookup.captureId;
+    assert.deepEqual(await dest("spoken-capture&id="+note),await a("spoken-capture&id="+note));
+    const retry=await dest("restore","POST",backup);
+    assert.deepEqual(retry,{...retry,favorites:0,nutritionEntries:0,nutritionItems:0,mealDrafts:0});
+    assert.deepEqual(await dest("state"),copy);
   });
 
   await t.test("backup restore remaps account data, rolls back invalid imports and tolerates retries", async () => {

@@ -48,6 +48,14 @@ component {
         var revision = variables.input.number(data,"revision",1,2147483646);
         var day = variables.input.calendarDay(data,"loggedOn");
         var details = variables.input.object(data.details ?: {});
+        var cleaned = cleanDetails(details);
+        queryExecute("UPDATE nutrition_meal_drafts SET revision=revision+1,logged_on=?,eaten_at=COALESCE(NULLIF(?,''),eaten_at),details=? WHERE user_id=? AND id=? AND revision=? AND JSON_VALUE(details,'$.transcript') IS NULL",
+            [day,variables.input.mealTime(data),serializeJSON(cleaned),userId,id,revision],{result:"local.updated"});
+        if (!updated.recordCount) variables.input.fail("Draft changed or was removed. Reopen it to continue.",409);
+        return {"revision":revision+1};
+    }
+
+    function cleanDetails(required struct details) {
         var labels = variables.input.items(details,"labels",40);
         var rows = variables.input.items(details,"rows",40);
         var cleaned = {"labels":[],"estimate":{},"rows":[]};
@@ -62,10 +70,7 @@ component {
                 "match":variables.input.text(row,"match",24),"unit":variables.input.choice(row,"unit","grams,servings"),
                 "amount":variables.input.text(row,"amount",20)});
         }
-        queryExecute("UPDATE nutrition_meal_drafts SET revision=revision+1,logged_on=?,eaten_at=COALESCE(NULLIF(?,''),eaten_at),details=? WHERE user_id=? AND id=? AND revision=? AND JSON_VALUE(details,'$.transcript') IS NULL",
-            [day,variables.input.mealTime(data),serializeJSON(cleaned),userId,id,revision],{result:"local.updated"});
-        if (!updated.recordCount) variables.input.fail("Draft changed or was removed. Reopen it to continue.",409);
-        return {"revision":revision+1};
+        return cleaned;
     }
 
     function discard(required numeric userId,required struct data) {

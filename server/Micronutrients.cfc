@@ -5,8 +5,8 @@ component {
 
     function catalog() { return {"names":variables.names,"units":variables.units}; }
 
-    function readValues(required struct data) {
-        var rows = variables.input.items(data,"micronutrients",100);
+    function readValues(required struct data, boolean snapshot=false) {
+        var rows = variables.input.items(data,"micronutrients",snapshot ? 232 : 100);
         var values = [];
         var seen = {};
         for (var row in rows) {
@@ -17,7 +17,10 @@ component {
             var key = n & "/" & u;
             if (structKeyExists(seen,key)) variables.input.fail("Remove the duplicate nutrient and unit.");
             seen[key] = true;
-            arrayAppend(values,{"name":variables.names[n],"unit":variables.units[u],"amount":variables.input.number(row,"amount",0,10000000,-1,6)});
+            var amount=variables.input.field(row,"amount",-1);
+            if (!snapshot) amount=variables.input.number(row,"amount",0,10000000,-1,6);
+            else if (!isNumeric(amount) || amount<0 || amount>1e30) variables.input.fail("Invalid nutrient amount.");
+            arrayAppend(values,{"name":variables.names[n],"unit":variables.units[u],"amount":amount+0});
         }
         return values;
     }

@@ -1,13 +1,27 @@
 export function makeBackup(state) {
   const { settings, equipment, routines, measurements, exercises, workouts } = state;
   return { format: "lift-log-backup", version: 1, exportedAt: new Date().toISOString(),
-    settings, equipment, routines, measurements, exercises, workouts, healthReadings: state.healthReadings || [], muscleSoreness: state.muscleSoreness || [], recovery: state.recovery || [] };
+    settings, equipment, routines, measurements, exercises, workouts,
+    favoriteIds: state.favoriteIds || [], nutrition: state.nutrition, healthReadings: state.healthReadings || [], muscleSoreness: state.muscleSoreness || [], recovery: state.recovery || [] };
 }
 
 export function toCsv(backup) {
   const rows = [];
   const add = (record, values) => rows.push({ record, ...values });
   add("settings", backup.settings);
+  for (const exerciseId of backup.favoriteIds || []) add("favorite", { exerciseId });
+  for (const { ingredients, package: label, micronutrients, ...item } of backup.nutrition?.items || []) {
+    add("nutrition item", { ...item, micronutrients: JSON.stringify(micronutrients) });
+    for (const ingredient of ingredients) add("recipe ingredient", { recipeId: item.id, ...ingredient });
+    if (label) {
+      const { photos, ...fields } = label;
+      add("package label", { itemId: item.id, ...fields });
+    }
+  }
+  for (const { menuLookup, micronutrients, ...entry } of backup.nutrition?.entries || [])
+    add("nutrition entry", { ...entry, micronutrients: JSON.stringify(micronutrients), menuLookup: JSON.stringify(menuLookup) });
+  for (const { id, loggedOn, eatenAt, details } of backup.nutrition?.drafts || [])
+    add(details.logged ? "meal note" : "meal draft", { id, loggedOn, eatenAt, details: JSON.stringify(details) });
   for (const item of backup.equipment) add("equipment", item);
   for (const { equipment, secondary, ...exercise } of backup.exercises) {
     add("exercise", exercise);
@@ -45,6 +59,7 @@ export function toCsv(backup) {
 
 export function downloadBackup(backup, csv) {
   const blob = new Blob([csv ? toCsv(backup) : JSON.stringify(backup)], { type: csv ? "text/csv;charset=utf-8" : "application/json" });
+  if (!csv && blob.size > 25000000) throw new Error("This backup exceeds the 25 MB restore limit. Export CSV for a spreadsheet copy.");
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

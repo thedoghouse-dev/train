@@ -64,7 +64,7 @@ export async function api(resource, method = "GET", body, accountId) {
     method,
     cache: "no-store",
     headers: { "X-Training-Client": "1" },
-    signal: AbortSignal.timeout(route === "restore" ? 120000 : route === "spoken-lookup" ? 65000 : ["meal-photo","package-scan","spoken-photos"].includes(route) ? 45000 : 12000)
+    signal: AbortSignal.timeout(["restore","backup"].includes(route) ? 120000 : route === "spoken-lookup" ? 65000 : ["meal-photo","package-scan","spoken-photos"].includes(route) ? 45000 : 12000)
   };
   if (body !== undefined) {
     options.headers["Content-Type"] = "application/json";
