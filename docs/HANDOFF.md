@@ -28,7 +28,7 @@ See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes 
 
 ## Current work
 
-- **Exercise videos.** AGENTS.md records per-version approval before publication. Hammer curl v1 is a private Blender pilot using simultaneous arms per ACE. Checked the exported start, peak and lowering poses (96 frames at 24 fps). Awaiting user review. No app deployment or schedule change. The weekly task audits external guides.
+- **Exercise videos.** AGENTS.md records per-version approval before publication. Hammer curl v2 is a private Blender draft using a MakeHuman mesh, simultaneous curls and a grip close-up. Verified the export (252 frames at 24 fps) and inspected all three views. Awaiting user approval of v2. No app deployment or schedule change. The weekly task audits external guides.
 
 - **Workflow.** AGENTS.md now requires Codex to include the handoff in each completed change, commit it with the relevant files, push the current branch to GitHub and verify the remote tip. This documentation update requires no app deployment.
 
