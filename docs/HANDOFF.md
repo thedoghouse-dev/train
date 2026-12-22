@@ -28,7 +28,9 @@ See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes 
 
 ## Current work
 
-- **Video review queue.** Active device-only Codex task runs daily at 10 a.m. Mountain, starting with Standing dumbbell curl. Verified 39 remaining shared exercises and reopened the private Hammer curl v4 Blender reference with packed textures. One draft at a time, awaiting explicit per-version approval or a skip before advancing. The task never publishes. No app changes or deployment.
+- **Release 134.** Published approved Standing dumbbell curl v1 using a shared player with Hammer curl v4. Verified all five release files over HTTPS, private registration, range requests and mobile playback with sample data in the live view. No signed-in production test. Development passed 47/48 tests, including both videos. The nutrition diary timeout passed on isolated retry.
+
+- **Video review queue.** Daily 10 a.m. Mountain device task has 38 exercises left, starting with Dumbbell bench press. One private draft at a time. Require approval for each version before publishing. The scheduled task never publishes.
 
 - **Server backups.** Production's persistent `train-backup.timer` runs at 20:00 America/Denver. The desktop automation is paused. Two server exports matched the browser JSON except for the timestamp. Verified all six deployment files, private permissions, external denial and ticket replay protection. Restored a synthetic export in development. All 48 tests passed in isolation. No database changes. See [server backup operations](SERVER_BACKUPS.md) for recovery and limits. Files remain on the same host. Monitor disk space, service failures and the 25 MB restore ceiling.
 

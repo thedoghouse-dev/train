@@ -985,25 +985,29 @@ test("exercise training groups combine with existing filters and open a form gui
     await page.goto(new URL("#exercises", base).href);
     const group = page.getByLabel("Training group");
     const rows = page.locator("#exercise-results a");
-    await rows.filter({ hasText: "Hammer curl" }).click();
-    const video = page.getByLabel("Hammer curl demonstration");
-    await video.waitFor();
-    assert.equal(await video.getAttribute("src"), "./videos/hammer-curl-v4.mp4");
-    assert.equal(await page.getByRole("link", { name: "ExRx.net form guide" }).getAttribute("href"),
-      "https://exrx.net/WeightExercises/Brachioradialis/DBHammerCurl");
-    await assertLayout(page);
-    await video.evaluate(async player => {
-      await player.play();
-      player.currentTime = 5;
-    });
-    await page.waitForFunction(() => {
-      const player = document.querySelector("video");
-      return player && !player.seeking && player.currentTime > 5 && player.videoWidth === 1080;
-    }, null, { timeout: 10000 });
-    await page.goBack();
+    for (const [name, file, guide, url] of [
+      ["Standing dumbbell curl", "standing-dumbbell-curl-v1", "Muscle & Strength form guide", "https://www.muscleandstrength.com/exercises/standing-dumbbell-curl.html"],
+      ["Hammer curl", "hammer-curl-v4", "ExRx.net form guide", "https://exrx.net/WeightExercises/Brachioradialis/DBHammerCurl"]
+    ]) {
+      await rows.filter({ hasText: name }).click();
+      const video = page.getByLabel(name + " demonstration");
+      await video.waitFor();
+      assert.equal(await video.getAttribute("src"), "./videos/" + file + ".mp4");
+      assert.equal(await page.getByRole("link", { name: guide }).getAttribute("href"), url);
+      await assertLayout(page);
+      await video.evaluate(async player => {
+        await player.play();
+        player.currentTime = 5;
+      });
+      await page.waitForFunction(() => {
+        const player = document.querySelector("video");
+        return player && !player.seeking && player.currentTime > 5 && player.videoWidth === 1080;
+      }, null, { timeout: 10000 });
+      await page.goBack();
+    }
     await rows.filter({hasText:"Dumbbell Decline Bench Press"}).click();
     await page.getByRole("heading", { name: "Exercise details" }).waitFor();
-    assert.equal(await video.count(), 0);
+    assert.equal(await page.locator("video").count(), 0);
     assert.equal(await page.getByRole("link",{name:"ExRx.net form guide"}).getAttribute("href"),
       "https://exrx.net/WeightExercises/PectoralSternal/DBDeclineBenchPress");
     await page.goBack();

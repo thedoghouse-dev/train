@@ -897,6 +897,24 @@ function suggestionGuide(item) {
   return guide || search ? `<div class="suggestion-guides">${guide}${search}</div>` : "";
 }
 
+const exerciseDemos = new Map([
+  [6, { name: "Standing dumbbell curl", file: "standing-dumbbell-curl-v1", caption: "Both palms turn toward the shoulders as the weights rise. Watch the turn up close at 4 seconds." }],
+  [8, { name: "Hammer curl", file: "hammer-curl-v4", caption: "Both arms curl together. The grip close-up starts at 4 seconds, followed by a side view." }]
+]);
+
+function exerciseDemo(item) {
+  const demo = exerciseDemos.get(item.id);
+  if (item.owned || !demo || demo.name !== item.name) return "";
+  const path = "./videos/" + demo.file;
+  return `<figure class="form-demo">
+    <video controls playsinline preload="none" poster="${path}.jpg"
+      src="${path}.mp4" aria-label="${h(demo.name)} demonstration">
+      <a href="${path}.mp4">Watch the ${h(demo.name.toLowerCase())} demonstration</a>
+    </video>
+    <figcaption>${h(demo.caption)}</figcaption>
+  </figure>`;
+}
+
 function exerciseGuides(item) {
   return exerciseGuideLinks(item).map(([url, label]) => `<p><a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)} ${icon("arrow")}</a></p>`).join("");
 }
@@ -921,14 +939,7 @@ export function exerciseView(state, id, chart = "") {
       <div class="chips"><span class="chip">${item.unilateral ? "Log left and right separately" : "Track both sides together"}</span>
       ${item.equipment.map(req => `<span class="chip">${req.quantity} × ${h(requirementName(state, req.type))}</span>`).join("")}</div>
       ${item.notes ? `<p class="muted">${h(item.notes)}</p>` : ""}
-      ${!item.owned && item.id === 8 && item.name === "Hammer curl" ? `
-        <figure class="form-demo">
-          <video controls playsinline preload="none" poster="./videos/hammer-curl-v4.jpg"
-            src="./videos/hammer-curl-v4.mp4" aria-label="Hammer curl demonstration">
-            <a href="./videos/hammer-curl-v4.mp4">Watch the hammer curl demonstration</a>
-          </video>
-          <figcaption>Both arms curl together. The grip close-up starts at 4 seconds, followed by a side view.</figcaption>
-        </figure>` : ""}
+      ${exerciseDemo(item)}
       ${exerciseGuides(item)}</section>
       <section class="card panel"><div class="section-head"><h2>Personal records</h2></div>${records.map(record => recordRow(record, state)).join("") || empty("No records yet.")}</section>
     </div>

@@ -1,7 +1,7 @@
 import { saved } from "./storage.js";
 import { drainOutbox, isRetryable, workoutSyncTag } from "./offline.js";
 
-const release = 133;
+const release = 134;
 const CACHE = "lift-log-shell-v" + release;
 const assets = ["nutrition.js", "rest-alerts.js", "styles.css", "app.js", "recovery.js", "backup.js", "views.js", "storage.js", "charts.js", "routines.js", "offline.js", "measurements.js"];
 const shell = ["./", "./index.html", "./manifest.webmanifest?v=" + release, "./train-192.png", "./train-512.png", "./gym-hero.jpg", "./exercise-photos.jpg", "./exercise-photos-more.jpg",
