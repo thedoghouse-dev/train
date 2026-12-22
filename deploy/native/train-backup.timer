@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Train JSON backup at 8 PM Mountain time
+
+[Timer]
+OnCalendar=*-*-* 20:00:00 America/Denver
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

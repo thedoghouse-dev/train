@@ -137,7 +137,8 @@ component {
         return prefs;
     }
 
-    private function state(required numeric userId, boolean exporting=false) {
+    // Native scheduler uses the same account snapshot as the interactive export.
+    package function state(required numeric userId, boolean exporting=false) {
         var output = {};
         transaction isolation="repeatable_read" {
             var account = queryExecute("SELECT email FROM users WHERE id=?",[userId]);

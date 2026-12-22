@@ -38,6 +38,8 @@ Open **Settings → Export and restore** while connected. Export JSON for a rest
 
 Restore merges missing records into the signed-in account, keeps existing workout IDs, measurement dates and favorites, and applies the backup’s preferences and hidden exercises. Repeating an import preserves the original number of identical meals. Older files without nutrition or favorites leave those records alone. OpenRouter keys and access tokens stay out of exports.
 
+The production server creates a private JSON backup of the configured account daily at 8 PM Mountain time. See [Server backups](docs/SERVER_BACKUPS.md) for verification and recovery.
+
 ## Connect an AI client
 
 In **Settings → AI access → Manage read-only connection**, copy the server URL and choose **Create token**. In a desktop MCP client that supports Streamable HTTP, use that URL and configure bearer authentication with the token. The default local endpoint is `http://localhost:8080/api/v1/mcp.cfm`. A client on another machine needs an HTTPS URL it can reach. The endpoint accepts server-to-server requests.

@@ -1,0 +1,24 @@
+[Unit]
+Description=Export and verify a private Train account backup
+After=apache2.service lucee_ctl.service
+StartLimitIntervalSec=1h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/train-backup/export.py
+RuntimeDirectory=train-backup
+RuntimeDirectoryMode=0700
+StateDirectory=train-backup
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=4min
+Restart=on-failure
+RestartSec=5min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
