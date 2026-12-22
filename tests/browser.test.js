@@ -986,6 +986,7 @@ test("exercise training groups combine with existing filters and open a form gui
     const group = page.getByLabel("Training group");
     const rows = page.locator("#exercise-results a");
     for (const [name, file, guide, url] of [
+      ["Dumbbell bench press", "dumbbell-bench-press-v1", "ExRx.net form guide", "https://exrx.net/WeightExercises/PectoralSternal/DBBenchPress"],
       ["Standing dumbbell curl", "standing-dumbbell-curl-v1", "Muscle & Strength form guide", "https://www.muscleandstrength.com/exercises/standing-dumbbell-curl.html"],
       ["Hammer curl", "hammer-curl-v4", "ExRx.net form guide", "https://exrx.net/WeightExercises/Brachioradialis/DBHammerCurl"]
     ]) {
@@ -1005,6 +1006,10 @@ test("exercise training groups combine with existing filters and open a form gui
       }, null, { timeout: 10000 });
       await page.goBack();
     }
+    await rows.filter({ hasText: "Incline dumbbell press" }).click();
+    await page.getByRole("heading", { name: "Exercise details" }).waitFor();
+    assert.equal(await page.locator("video").count(), 0);
+    await page.goBack();
     await rows.filter({hasText:"Dumbbell Decline Bench Press"}).click();
     await page.getByRole("heading", { name: "Exercise details" }).waitFor();
     assert.equal(await page.locator("video").count(), 0);

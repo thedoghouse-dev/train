@@ -898,6 +898,7 @@ function suggestionGuide(item) {
 }
 
 const exerciseDemos = new Map([
+  [1, { name: "Dumbbell bench press", file: "dumbbell-bench-press-v1", caption: "Watch both weights lower beside the chest and rise together. The view from the head of the bench starts at 4 seconds." }],
   [6, { name: "Standing dumbbell curl", file: "standing-dumbbell-curl-v1", caption: "Both palms turn toward the shoulders as the weights rise. Watch the turn up close at 4 seconds." }],
   [8, { name: "Hammer curl", file: "hammer-curl-v4", caption: "Both arms curl together. The grip close-up starts at 4 seconds, followed by a side view." }]
 ]);
