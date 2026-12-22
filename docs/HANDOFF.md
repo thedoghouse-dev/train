@@ -28,7 +28,7 @@ See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes 
 
 ## Current work
 
-- **Exercise videos.** AGENTS.md records per-version approval before publication. Hammer curl v2 is a private Blender draft using a MakeHuman mesh, simultaneous curls and a grip close-up. Verified the export (252 frames at 24 fps) and inspected all three views. Awaiting user approval of v2. No app deployment or schedule change. The weekly task audits external guides.
+- **Exercise videos.** AGENTS.md records per-version approval before publication. Hammer curl v3 is a private Cycles draft with packed MakeHuman skin maps, textured clothing and a revised grip. Verified the export (252 frames at 24 fps) and inspected all three views. Awaiting user review of v3, especially little-finger contact. No app deployment or schedule change. The weekly task audits external guides.
 
 - **Release 132.** Added nutrition and exercise favorites to backups and restores, including custom stars, recipes, diary snapshots, label images and meal notes. See `server/NutritionBackup.cfc` and [API](API.md). No schema migration needed. New backups are required to capture these collections.
 
