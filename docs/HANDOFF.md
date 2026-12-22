@@ -28,7 +28,7 @@ See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes 
 
 ## Current work
 
-- **Exercise videos.** AGENTS.md records per-version approval before publication. Hammer curl v4 refines finger wrap and handle contact. Checked both hands at 12 poses, verified the 252-frame export and rendered a private v3/v4 comparison. Awaiting user approval of v4. No app deployment or schedule change. The weekly task audits external guides.
+- **Release 133.** Published the user-approved Hammer curl v4 under Exercise details with an inline player and poster. Video streams on demand. Future revisions still require individual approval. The weekly external guide audit is unchanged. All 48 tests passed in isolated development. Verified six live files byte for byte, private registration, range requests and mobile playback through the grip close-up using sample data with the live view. No signed-in production test.
 
 - **Release 132.** Added nutrition and exercise favorites to backups and restores, including custom stars, recipes, diary snapshots, label images and meal notes. See `server/NutritionBackup.cfc` and [API](API.md). No schema migration needed. New backups are required to capture these collections.
 

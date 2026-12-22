@@ -921,6 +921,14 @@ export function exerciseView(state, id, chart = "") {
       <div class="chips"><span class="chip">${item.unilateral ? "Log left and right separately" : "Track both sides together"}</span>
       ${item.equipment.map(req => `<span class="chip">${req.quantity} × ${h(requirementName(state, req.type))}</span>`).join("")}</div>
       ${item.notes ? `<p class="muted">${h(item.notes)}</p>` : ""}
+      ${!item.owned && item.id === 8 && item.name === "Hammer curl" ? `
+        <figure class="form-demo">
+          <video controls playsinline preload="none" poster="./videos/hammer-curl-v4.jpg"
+            src="./videos/hammer-curl-v4.mp4" aria-label="Hammer curl demonstration">
+            <a href="./videos/hammer-curl-v4.mp4">Watch the hammer curl demonstration</a>
+          </video>
+          <figcaption>Both arms curl together. The grip close-up starts at 4 seconds, followed by a side view.</figcaption>
+        </figure>` : ""}
       ${exerciseGuides(item)}</section>
       <section class="card panel"><div class="section-head"><h2>Personal records</h2></div>${records.map(record => recordRow(record, state)).join("") || empty("No records yet.")}</section>
     </div>

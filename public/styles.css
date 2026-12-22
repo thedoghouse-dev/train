@@ -139,6 +139,9 @@ small, .muted { color: var(--muted); }
 .stat strong { display: block; margin: 2px 0; font-variant-numeric: tabular-nums; font-size: 1.75rem; line-height: 1.15; letter-spacing: -.055em; }
 .stat em { font-size: .84rem; font-style: normal; color: var(--muted); letter-spacing: 0; }
 .stat small { display: block; font-size: .73rem; }
+.form-demo { margin: 1rem 0; }
+.form-demo video { display: block; width: 100%; max-width: 28rem; aspect-ratio: 1; border-radius: 12px; }
+.form-demo figcaption { margin-top: .5rem; font-size: .875rem; }
 .dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--layout-gap); }
 .stack { display: grid; gap: var(--layout-gap); }
 .panel { padding: var(--panel-pad); }
