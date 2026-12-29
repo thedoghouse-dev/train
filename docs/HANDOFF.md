@@ -28,6 +28,8 @@ See [Database](DATABASE.md) and the numbered files in `db/`. Docker initializes 
 
 ## Current work
 
+- **Weekly guide audit (December 28).** Checked 80 known URLs. ExRx Hammer curl still teaches alternating arms first. All 40 release 135 client mappings matched. Sign-in is needed to verify database pairings and discover new exercises. Preserved the November 29 clean snapshot.
+
 - **Release 135.** Published approved Dumbbell bench press v1 for the flat bench only. All five live files matched, including the approved MP4. Verified private registration, range requests and mobile seeking with sample data in the live view. No signed-in production test. Development passed 47/48 tests including all three demos and incline/decline exclusions. The nutrition diary test timed out again and passed on isolated retry.
 
 - **Video review queue.** Daily 10 a.m. Mountain device task has 37 exercises left, starting with Dumbbell floor press. One private draft at a time. Require approval for each version before publishing. The scheduled task never publishes.
